@@ -183,7 +183,11 @@ export async function syncItem(db, itemId) {
     await notify(db, item.user_id, { ...verdict, txId: tx.id });
   }
 
-  db.prepare('UPDATE items SET cursor = ?, initial_done = 1 WHERE id = ?').run(r.cursor, itemId);
+  // The first batch of history can arrive several syncs after linking (Plaid says NOT_READY until then).
+  // Only once it has arrived do later transactions count as fresh purchases that may alert.
+  const historyIn = r.status === 'NOT_READY' ? false
+    : r.status === 'INITIAL_UPDATE_COMPLETE' || r.status === 'HISTORICAL_UPDATE_COMPLETE' || r.added.length > 0;
+  db.prepare('UPDATE items SET cursor = ?, initial_done = CASE WHEN ? THEN 1 ELSE initial_done END WHERE id = ?').run(r.cursor, historyIn ? 1 : 0, itemId);
   const accounts = await plaid.accounts(accessToken);
   for (const a of accounts) {
     db.prepare(`INSERT INTO accounts (id, item_id, user_id, name, mask, type, subtype, balance) VALUES (?,?,?,?,?,?,?,?)

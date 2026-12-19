@@ -6,6 +6,7 @@ process.env.PLAID_ENV = 'mock';
 process.env.PUSH_DISABLED = '1';
 const { createApp } = await import('../src/index.js');
 const { openDb } = await import('../src/db.js');
+const { mockOptions } = await import('../src/plaid.js');
 
 let server, base, token;
 const api = async (method, path, body, tk = token) => {
@@ -98,4 +99,25 @@ test('one user cannot touch another user\'s data', async () => {
   const mine = (await api('GET', '/api/state')).body;
   const r = await api('PATCH', `/api/transactions/${mine.transactions[0].id}`, { categoryId: null }, other);
   assert.equal(r.status, 404);
+});
+
+test('history that arrives after linking does not alert', async () => {
+  const fresh = (await api('POST', '/api/users', null, null)).body.token;
+  // Make every budget tiny, so any imported purchase would cross it.
+  const s0 = (await api('GET', '/api/state', null, fresh)).body;
+  await api('PUT', '/api/categories', { month: s0.month, categories: s0.categories.map((c) => ({ id: c.id, name: c.name, budget: 1 })) }, fresh);
+  mockOptions.notReadyFirst = true;
+  try {
+    await api('POST', '/api/plaid/exchange', { publicToken: 'mock-public' }, fresh);
+    assert.equal((await api('GET', '/api/state', null, fresh)).body.transactions.length, 0, 'nothing yet: bank not ready');
+    await api('POST', '/api/plaid/sync', null, fresh);
+    const s = (await api('GET', '/api/state', null, fresh)).body;
+    assert.ok(s.transactions.length > 0);
+    assert.equal(s.notifications.length, 0);
+    // A purchase after the history has arrived does alert.
+    const r = await api('POST', '/api/plaid/mock-purchase', { amount: 5 }, fresh);
+    assert.equal(r.body.alerts.length, 1);
+  } finally {
+    mockOptions.notReadyFirst = false;
+  }
 });

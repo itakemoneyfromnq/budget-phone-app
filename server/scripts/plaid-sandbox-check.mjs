@@ -64,10 +64,16 @@ try {
     access_token: decrypt(item.access_token),
     transactions: [{ date_transacted: today, date_posted: today, amount, description: 'Corner Bistro Restaurant', iso_currency_code: 'USD' }],
   });
-  const r = await api('POST', '/api/plaid/sync');
-  const tx = db.prepare("SELECT name, amount, channel, plaid_category, category_id FROM transactions WHERE name LIKE '%Bistro%' ORDER BY created DESC").get();
+  let r, tx;
+  for (let i = 0; i < 8; i++) {
+    r = await api('POST', '/api/plaid/sync');
+    tx = db.prepare("SELECT 1 FROM transactions WHERE name LIKE '%Bistro%'").get();
+    if (tx || r.results.some((x) => x.alerts.length)) break;
+    await wait(5000);
+  }
+  tx = db.prepare("SELECT name, amount, channel, plaid_category, category_id FROM transactions WHERE name LIKE '%Bistro%' ORDER BY created DESC").get();
   console.log('  arrived as:', tx ? `${tx.name}, $${-tx.amount}, channel "${tx.channel}", Plaid category ${tx.plaid_category}` : 'not yet');
-  const alerts = r.results.flatMap((x) => x.alerts);
+  const alerts = db.prepare("SELECT title, body FROM notifications WHERE kind LIKE 'over%' ORDER BY created DESC").all();
   if (alerts.length) {
     console.log(`  alert: ${alerts[0].title} – ${alerts[0].body}`);
   } else {

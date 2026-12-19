@@ -52,6 +52,7 @@ const real = {
       out.modified.push(...r.modified);
       out.removed.push(...r.removed);
       out.cursor = r.next_cursor;
+      out.status = r.transactions_update_status;
       if (!r.has_more) return out;
     }
   },
@@ -68,6 +69,9 @@ const real = {
 
 // ---------- stand-in bank ----------
 const mockQueues = new Map(); // accessToken -> transactions not yet synced
+const mockNotReady = new Set(); // accessTokens whose first sync answers NOT_READY, as real banks often do
+// Tests can make the stand-in bank behave like Plaid right after linking: history arrives a sync later.
+export const mockOptions = { notReadyFirst: false };
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const MOCK_ACCOUNTS = [
@@ -115,12 +119,14 @@ const mock = {
   async exchange() {
     const accessToken = 'mock-access-' + randomBytes(6).toString('hex');
     mockQueues.set(accessToken, mockHistory());
+    if (mockOptions.notReadyFirst) mockNotReady.add(accessToken);
     return { accessToken, itemId: 'mock-item-' + randomBytes(6).toString('hex') };
   },
   async sync(accessToken, cursor) {
+    if (mockNotReady.delete(accessToken)) return { added: [], modified: [], removed: [], cursor: cursor || '', status: 'NOT_READY' };
     const added = mockQueues.get(accessToken) || [];
     mockQueues.set(accessToken, []);
-    return { added, modified: [], removed: [], cursor: String(Number(cursor || 0) + 1) };
+    return { added, modified: [], removed: [], cursor: String(Number(cursor || 0) + 1), status: 'HISTORICAL_UPDATE_COMPLETE' };
   },
   async accounts() { return MOCK_ACCOUNTS; },
   async remove(accessToken) { mockQueues.delete(accessToken); },
