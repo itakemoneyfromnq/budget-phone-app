@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { Platform, Switch, Text, View } from 'react-native';
+import { Header } from '@/components/Header';
+import { Banner, Btn, Chips, Field, H2, P, Screen } from '@/components/ui';
+import { useBudget } from '@/lib/store';
+import { useTheme } from '@/lib/theme';
+import { api } from '@/lib/api';
+import { openPlaidLink } from '@/lib/plaid';
+import { registerForPush } from '@/lib/push';
+import { money, parseAmount } from '@/lib/format';
+
+export default function BankScreen() {
+  const t = useTheme();
+  const { state: st, run, refresh } = useBudget();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
+  const [tryAmt, setTryAmt] = useState('60');
+
+  const mock = st?.plaidMode === 'mock';
+  const connect = async () => {
+    setBusy(true); setNote(null);
+    try {
+      const { linkToken, mode } = await api<{ linkToken: string; mode: string }>('POST', '/api/plaid/link-token');
+      const result = mode === 'mock' ? { publicToken: 'mock-public', institution: 'Test Bank' } : await openPlaidLink(linkToken);
+      if (result) {
+        await api('POST', '/api/plaid/exchange', result);
+        await refresh();
+        setNote({ tone: 'green', text: `Connected ${result.institution || 'your bank'}. Your transactions are in.` });
+      }
+    } catch (e: any) {
+      setNote({ tone: 'over', text: e.message });
+    } finally { setBusy(false); }
+  };
+  const sync = async () => {
+    setBusy(true);
+    const e = await run('POST', '/api/plaid/sync');
+    setNote(e ? { tone: 'over', text: e } : { tone: 'green', text: 'Up to date.' });
+    setBusy(false);
+  };
+  const enablePush = async () => {
+    try {
+      const why = await registerForPush();
+      setNote(why ? { tone: 'over', text: why } : { tone: 'green', text: 'Phone notifications are on.' });
+      if (!why) await api('POST', '/api/test-notification');
+    } catch (e: any) { setNote({ tone: 'over', text: e.message }); }
+  };
+  const tryPurchase = async () => {
+    const n = parseAmount(tryAmt);
+    if (!n) return;
+    setBusy(true);
+    try {
+      const r = await api<{ alerts: { title: string; body: string }[] }>('POST', '/api/plaid/mock-purchase', { name: 'Corner Bistro', amount: n });
+      await refresh();
+      setNote(r.alerts.length ? { tone: 'over', text: `${r.alerts[0].title}. ${r.alerts[0].body}` } : { tone: 'green', text: `A ${money(n)} Eating out purchase came in. Still within budget, so no alert.` });
+    } catch (e: any) { setNote({ tone: 'over', text: e.message }); } finally { setBusy(false); }
+  };
+
+  return (
+    <Screen header={<Header title="Bank & alerts" months={false}><Text style={{ color: '#fff', opacity: 0.9, marginTop: 8, fontSize: 15 }}>Your bank sends new purchases here on their own.</Text></Header>}>
+      {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
+      {mock ? <Banner>Test mode: the server is using a pretend bank with sample transactions. Add Plaid keys to the server to connect real banks.</Banner> : null}
+
+      <H2>Connected banks</H2>
+      {st?.banks.length ? st.banks.map((b) => (
+        <View key={b.id} style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, marginBottom: 10, gap: 8 }}>
+          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{b.institution}</Text>
+          {st.accounts.filter((a) => a.institution === b.institution).map((a) => (
+            <View key={a.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ color: t.ink }}>{a.name} ••{a.mask}</Text>
+              <Text style={{ color: t.soft }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
+            </View>
+          ))}
+          <Btn kind="danger" title="Disconnect" onPress={async () => { const e = await run('DELETE', `/api/plaid/items/${b.id}`); if (e) setNote({ tone: 'over', text: e }); }} />
+        </View>
+      )) : <P soft>No bank connected yet.</P>}
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+        <Btn title={st?.banks.length ? 'Add another bank' : 'Connect your bank'} onPress={connect} disabled={busy || (Platform.OS === 'web' && !mock)} style={{ flex: 1 }} />
+        {st?.banks.length ? <Btn kind="ghost" title="Refresh" onPress={sync} disabled={busy} /> : null}
+      </View>
+      <P soft style={{ marginTop: 8 }}>We use Plaid to connect securely. We can see balances and transactions, never your bank password, and we can't move money.</P>
+
+      <H2>Phone alerts</H2>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Over-budget alerts</Text>
+          <P soft>A notification only when a card purchase puts a category over its budget.</P>
+        </View>
+        <Switch value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} accessibilityLabel="Over-budget alerts" />
+      </View>
+      <View style={{ gap: 8, marginTop: 16 }}>
+        <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Early heads-up</Text>
+        <P soft>Get warned before you go over, when a category is nearly used up.</P>
+        <Chips value={String(st?.settings.headsUp ?? 0.9)} options={[['0', 'Off'], ['0.75', 'At 75%'], ['0.9', 'At 90%']]}
+          onChange={(v) => run('PUT', '/api/settings', { headsUp: Number(v) })} />
+      </View>
+      <Btn kind="dark" title="Turn on phone notifications" onPress={enablePush} style={{ marginTop: 16 }} />
+      <P soft style={{ marginTop: 8 }}>
+        Phones don't let any app stop a card payment before it goes through, so alerts arrive when your bank reports the purchase: usually within minutes, sometimes a few hours.
+      </P>
+
+      {mock && st?.banks.length ? (
+        <>
+          <H2>Try it</H2>
+          <P soft>Pretend you just paid at a restaurant with your card.</P>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end', marginTop: 10 }}>
+            <View style={{ flex: 1 }}><Field label="Amount" value={tryAmt} onChangeText={setTryAmt} keyboardType="decimal-pad" /></View>
+            <Btn title="Make purchase" onPress={tryPurchase} disabled={busy} />
+          </View>
+        </>
+      ) : null}
+
+      <H2>Recent alerts</H2>
+      {st?.notifications.length ? st.notifications.map((n) => (
+        <View key={n.id} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
+          <Text style={{ color: n.kind.startsWith('over') ? t.over : t.ink, fontWeight: '700' }}>{n.title}</Text>
+          <P>{n.body}</P>
+          <P soft>{new Date(n.created).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</P>
+        </View>
+      )) : <P soft>No alerts yet. That's a good thing.</P>}
+    </Screen>
+  );
+}

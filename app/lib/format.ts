@@ -1,0 +1,33 @@
+export const money = (n: number, dp = 2) =>
+  (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+
+export const short = (n: number) => (Math.abs(n) >= 10000 ? '$' + Math.round(n / 1000) + 'k' : '$' + Math.round(n).toLocaleString('en-US'));
+
+const pad = (n: number) => String(n).padStart(2, '0');
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+export const shiftMonth = (m: string, k: number) => {
+  let [y, mo] = m.split('-').map(Number);
+  mo += k;
+  while (mo < 1) { mo += 12; y--; }
+  while (mo > 12) { mo -= 12; y++; }
+  return `${y}-${pad(mo)}`;
+};
+const asDate = (m: string) => { const [y, mo, d] = m.split('-').map(Number); return new Date(y, mo - 1, d || 1); };
+export const monthName = (m: string) => asDate(m).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+export const monthShort = (m: string) => asDate(m).toLocaleDateString('en-US', { month: 'short' });
+export const dayLabel = (d: string) => asDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+export const daysIn = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); };
+export const monthsUntil = (date: string) => {
+  const [y, m] = today().split('-').map(Number);
+  const [y2, m2] = date.split('-').map(Number);
+  return (y2 - y) * 12 + (m2 - m);
+};
+
+// "12.50", "$1,200", "(40.00)" -> number
+export const parseAmount = (s: string) => {
+  const n = parseFloat(String(s).replace(/[^0-9.]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};

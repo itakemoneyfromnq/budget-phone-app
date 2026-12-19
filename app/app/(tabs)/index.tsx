@@ -1,0 +1,139 @@
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Header } from '@/components/Header';
+import { Banner, Bar, Btn, Field, H2, P, Screen, Sheet, s } from '@/components/ui';
+import { useBudget } from '@/lib/store';
+import { useTheme } from '@/lib/theme';
+import { daysIn, money, monthName, parseAmount } from '@/lib/format';
+
+export default function BudgetScreen() {
+  const t = useTheme();
+  const { state, month, run } = useBudget();
+  const [editing, setEditing] = useState(false);
+
+  const st = state;
+  const left = st ? st.budget - st.spending : 0;
+  const cur = !!st && month === st.today.slice(0, 7);
+  const day = st ? Number(st.today.slice(8, 10)) : 1;
+  const dim = daysIn(month);
+  let status = '';
+  if (st) {
+    if (!st.budget) status = 'Set your budgets to begin';
+    else if (left < 0) status = `Over budget by ${money(-left, 0)}`;
+    else if (cur) {
+      const expected = (st.budget * day) / dim;
+      status = st.spending > expected * 1.1 ? 'Spending ahead of pace: slow down a little' : st.spending < expected * 0.9 ? 'Under pace: nicely on track' : 'Right on pace';
+    } else status = month < st.today.slice(0, 7) ? `Finished ${money(left, 0)} under budget` : 'Upcoming month';
+  }
+  const headsUp = st?.settings.headsUp ?? 0.9;
+  const near = st?.categories.filter((c) => c.budget > 0 && c.spent >= c.budget * headsUp) ?? [];
+
+  const header = (
+    <>
+      <Header>
+        <Text style={{ color: '#fff', opacity: 0.9, marginTop: 22, fontSize: 15 }}>Left to spend</Text>
+        <Text style={{ color: left < 0 ? '#ffd6e0' : '#fff', fontSize: 52, fontWeight: '800', letterSpacing: -1 }}>{money(left)}</Text>
+        <View style={{ height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.22)', marginTop: 18, marginBottom: 8, overflow: 'hidden' }}>
+          <View style={{ width: `${st?.budget ? Math.min(100, (st.spending / st.budget) * 100) : 0}%`, height: '100%', borderRadius: 9, backgroundColor: left < 0 ? '#ffd6e0' : '#fff' }} />
+          {cur && st?.budget ? <View style={{ position: 'absolute', left: `${(day / dim) * 100}%`, top: 0, bottom: 0, width: 3, backgroundColor: '#0a0a0a' }} /> : null}
+        </View>
+        <View style={s.row}>
+          <Text style={{ color: '#fff', opacity: 0.92 }}>{money(st?.spending ?? 0, 0)} spent</Text>
+          <Text style={{ color: '#fff', opacity: 0.92 }}>of {money(st?.budget ?? 0, 0)} budget</Text>
+        </View>
+        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16, marginTop: 14 }}>{status || 'Loading…'}</Text>
+      </Header>
+      <View style={{ flexDirection: 'row', backgroundColor: t.pink }}>
+        {[['Income', money(st?.income ?? 0, 0)], ['Spent', money(st?.spending ?? 0, 0)], ['Per day left', cur && st?.budget ? money(Math.max(0, left) / (dim - day + 1), 0) : '–']].map(([a, b], i) => (
+          <View key={a} style={{ flex: 1, padding: 16, borderLeftWidth: i ? 1.5 : 0, borderLeftColor: 'rgba(0,0,0,0.08)' }}>
+            <Text style={{ color: t.pinkInk, fontSize: 13 }}>{a}</Text>
+            <Text style={{ color: t.pinkInk, fontSize: 20, fontWeight: '800' }}>{b}</Text>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+
+  return (
+    <Screen header={header}>
+      {st && !st.banks.length ? (
+        <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
+          style={{ marginTop: 18, backgroundColor: t.card, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: t.line }}>
+          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Connect your bank</Text>
+          <P soft>Purchases show up here on their own, and you get a phone alert if one puts you over budget.</P>
+        </Pressable>
+      ) : null}
+      {near.map((c) => (
+        <Banner key={c.id} tone={c.spent > c.budget ? 'over' : 'pink'}>
+          {c.spent > c.budget
+            ? `${c.name} is ${money(c.spent - c.budget)} over budget.`
+            : c.budget - c.spent < 0.5
+              ? `You've used all of your ${c.name} budget for this month.`
+              : `Heads up: only ${money(c.budget - c.spent)} left for ${c.name}.`}
+        </Banner>
+      ))}
+
+      <H2 right={<Btn kind="ghost" title="Edit budgets" onPress={() => setEditing(true)} />}>Categories</H2>
+      {st?.categories.map((c) => (
+        <Pressable key={c.id} onPress={() => setEditing(true)} accessibilityRole="button" style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
+          <View style={[s.row, { marginBottom: 8 }]}>
+            <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>{c.name}</Text>
+            <Text style={{ color: c.spent > c.budget ? t.over : t.soft, fontWeight: c.spent > c.budget ? '700' : '400' }}>
+              {money(c.spent, 0)} / {money(c.budget, 0)}
+            </Text>
+          </View>
+          <Bar value={c.spent} max={c.budget} over={c.spent > c.budget} />
+        </Pressable>
+      ))}
+      {st && st.uncategorized > 0 ? (
+        <View style={{ paddingVertical: 12 }}>
+          <View style={s.row}><Text style={{ color: t.ink, fontWeight: '700' }}>Uncategorized</Text><Text style={{ color: t.soft }}>{money(st.uncategorized, 0)}</Text></View>
+          <P soft>Pick a category for these in Activity.</P>
+        </View>
+      ) : null}
+
+      {editing && st ? (
+        <BudgetEditor
+          month={month}
+          initial={st.categories.map((c) => ({ id: c.id, name: c.name, budget: String(c.budget) }))}
+          onClose={() => setEditing(false)}
+          onSave={async (list) => {
+            const err = await run('PUT', '/api/categories', { month, categories: list.map((c) => ({ ...c, budget: parseAmount(c.budget) })) });
+            if (!err) setEditing(false);
+            return err;
+          }}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+type Row = { id?: string; name: string; budget: string };
+function BudgetEditor({ month, initial, onClose, onSave }: { month: string; initial: Row[]; onClose: () => void; onSave: (r: Row[]) => Promise<string | null> }) {
+  const t = useTheme();
+  const [rows, setRows] = useState<Row[]>(initial.length ? initial : [{ name: '', budget: '' }]);
+  const [err, setErr] = useState<string | null>(null);
+  const set = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <Sheet visible onClose={onClose} title="Monthly budgets">
+      <P soft>Budgets for {monthName(month)} onward. Earlier months keep their old amounts.</P>
+      {rows.map((r, i) => (
+        <View key={r.id || `new-${i}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+          <View style={{ flex: 1 }}><Field label={i ? '' : 'Category'} value={r.name} onChangeText={(v) => set(i, { name: v })} placeholder="Category" accessibilityLabel="Category name" /></View>
+          <View style={{ width: 110 }}><Field label={i ? '' : 'Per month'} value={r.budget} onChangeText={(v) => set(i, { budget: v })} keyboardType="decimal-pad" placeholder="$0" accessibilityLabel="Monthly budget" /></View>
+          <Pressable accessibilityLabel="Remove category" onPress={() => setRows((x) => x.filter((_, j) => j !== i))}
+            style={{ width: 44, height: 48, borderRadius: 10, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: t.soft, fontSize: 20 }}>×</Text>
+          </Pressable>
+        </View>
+      ))}
+      <Btn kind="ghost" title="+ Add category" onPress={() => setRows((x) => [...x, { name: '', budget: '' }])} />
+      {err ? <Banner tone="over">{err}</Banner> : null}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Btn kind="ghost" title="Cancel" onPress={onClose} style={{ flex: 1 }} />
+        <Btn title="Save budgets" onPress={async () => setErr(await onSave(rows))} style={{ flex: 1 }} />
+      </View>
+    </Sheet>
+  );
+}

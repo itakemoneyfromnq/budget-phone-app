@@ -1,0 +1,201 @@
+import { newId, hashToken, encrypt, decrypt } from './db.js';
+import { plaid } from './plaid.js';
+import { notify } from './push.js';
+import {
+  STARTER_CATEGORIES, budgetFor, categorize, evaluatePurchase, isCardPurchase, isTransfer, monthOf, shiftMonth,
+} from './budget.js';
+import { randomBytes } from 'node:crypto';
+
+const pad = (n) => String(n).padStart(2, '0');
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const round = (n) => Math.round(n * 100) / 100;
+
+export function createUser(db) {
+  const id = newId();
+  const token = randomBytes(32).toString('base64url');
+  db.prepare('INSERT INTO users (id, token_hash, created) VALUES (?,?,?)').run(id, hashToken(token), Date.now());
+  STARTER_CATEGORIES.forEach((c, i) => {
+    const cid = newId();
+    db.prepare('INSERT INTO categories (id, user_id, name, ord, match) VALUES (?,?,?,?,?)').run(cid, id, c.name, i, JSON.stringify(c.match));
+    db.prepare('INSERT INTO budgets (category_id, month, amount) VALUES (?,?,?)').run(cid, '0000-00', c.budget);
+  });
+  return { id, token };
+}
+
+export const userByToken = (db, token) => db.prepare('SELECT * FROM users WHERE token_hash = ?').get(hashToken(token));
+
+function categories(db, userId) {
+  const cats = db.prepare('SELECT * FROM categories WHERE user_id = ? ORDER BY ord, name').all(userId);
+  const rows = db.prepare('SELECT b.* FROM budgets b JOIN categories c ON c.id = b.category_id WHERE c.user_id = ?').all(userId);
+  return cats.map((c) => ({ id: c.id, name: c.name, ord: c.ord, match: JSON.parse(c.match), budgets: rows.filter((r) => r.category_id === c.id) }));
+}
+
+function monthTotals(db, userId, month) {
+  const txs = db.prepare("SELECT amount, category_id, plaid_category FROM transactions WHERE user_id = ? AND date LIKE ?").all(userId, month + '%');
+  let income = 0, spending = 0;
+  const byCat = {};
+  for (const t of txs) {
+    if (isTransfer(t.plaid_category)) continue;
+    if (t.amount > 0) income += t.amount;
+    else { spending -= t.amount; const k = t.category_id || ''; byCat[k] = (byCat[k] || 0) - t.amount; }
+  }
+  return { income: round(income), spending: round(spending), byCat };
+}
+
+export function getState(db, userId, month = monthOf(today())) {
+  const user = db.prepare('SELECT heads_up, alerts_on FROM users WHERE id = ?').get(userId);
+  const cats = categories(db, userId);
+  const totals = monthTotals(db, userId, month);
+  const categoriesOut = cats.map((c) => ({ id: c.id, name: c.name, budget: budgetFor(c.budgets, month), spent: round(totals.byCat[c.id] || 0) }));
+  const history = [];
+  for (let k = 5; k >= 0; k--) {
+    const m = shiftMonth(month, -k);
+    const t = monthTotals(db, userId, m);
+    history.push({ month: m, income: t.income, spending: t.spending, budget: round(cats.reduce((s, c) => s + budgetFor(c.budgets, m), 0)) });
+  }
+  return {
+    month,
+    today: today(),
+    income: totals.income,
+    spending: totals.spending,
+    budget: round(categoriesOut.reduce((s, c) => s + c.budget, 0)),
+    uncategorized: round(totals.byCat[''] || 0),
+    categories: categoriesOut,
+    transactions: db.prepare(`SELECT id, date, name, amount, category_id AS categoryId, pending, source, channel, account_id AS accountId,
+        plaid_category AS plaidCategory FROM transactions WHERE user_id = ? AND date LIKE ? ORDER BY date DESC, created DESC`).all(userId, month + '%')
+      .map((t) => ({ ...t, pending: !!t.pending, transfer: isTransfer(t.plaidCategory) })),
+    history,
+    goals: db.prepare('SELECT id, name, target, saved, date FROM goals WHERE user_id = ? ORDER BY COALESCE(date, \'9999\'), created').all(userId),
+    accounts: db.prepare(`SELECT a.id, a.name, a.mask, a.type, a.subtype, a.balance, i.institution FROM accounts a JOIN items i ON i.id = a.item_id
+        WHERE a.user_id = ? ORDER BY i.created, a.name`).all(userId),
+    banks: db.prepare('SELECT id, institution, created FROM items WHERE user_id = ? ORDER BY created').all(userId),
+    notifications: db.prepare('SELECT id, kind, title, body, created FROM notifications WHERE user_id = ? ORDER BY created DESC LIMIT 30').all(userId),
+    settings: { headsUp: user.heads_up, alertsOn: !!user.alerts_on },
+  };
+}
+
+// list: [{ id?, name, budget }] in display order. Budgets apply from `month` onward.
+export function saveCategories(db, userId, month, list) {
+  const existing = new Map(categories(db, userId).map((c) => [c.id, c]));
+  const keep = new Set();
+  list.forEach((c, i) => {
+    const name = String(c.name || '').trim().slice(0, 60);
+    if (!name) return;
+    const amount = Math.max(0, Number(c.budget) || 0);
+    let id = c.id;
+    if (id && existing.has(id)) {
+      db.prepare('UPDATE categories SET name = ?, ord = ? WHERE id = ?').run(name, i, id);
+      if (budgetFor(existing.get(id).budgets, month) !== amount) {
+        db.prepare('INSERT OR REPLACE INTO budgets (category_id, month, amount) VALUES (?,?,?)').run(id, month, amount);
+      }
+    } else {
+      id = newId();
+      db.prepare('INSERT INTO categories (id, user_id, name, ord, match) VALUES (?,?,?,?,?)').run(id, userId, name, i, JSON.stringify(c.match || []));
+      db.prepare('INSERT INTO budgets (category_id, month, amount) VALUES (?,?,?)').run(id, month, amount);
+    }
+    db.prepare('DELETE FROM budgets WHERE category_id = ? AND month > ?').run(id, month);
+    keep.add(id);
+  });
+  for (const id of existing.keys()) if (!keep.has(id)) {
+    db.prepare('UPDATE transactions SET category_id = NULL WHERE category_id = ?').run(id);
+    db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+  }
+}
+
+// What the app shows before a purchase is saved: would it go over budget?
+export function checkPurchase(db, userId, { categoryId, amount, date = today() }) {
+  const month = monthOf(date);
+  const cat = categories(db, userId).find((c) => c.id === categoryId);
+  if (!cat) return null;
+  const user = db.prepare('SELECT heads_up FROM users WHERE id = ?').get(userId);
+  return evaluatePurchase({
+    category: cat.name, budget: budgetFor(cat.budgets, month),
+    spentBefore: monthTotals(db, userId, month).byCat[cat.id] || 0, amount: Math.abs(Number(amount) || 0), headsUp: user.heads_up,
+  });
+}
+
+export function addTransaction(db, userId, { date, name, amount, categoryId }) {
+  const id = newId();
+  db.prepare(`INSERT INTO transactions (id, user_id, date, name, amount, category_id, source, created) VALUES (?,?,?,?,?,?,?,?)`)
+    .run(id, userId, date, String(name).slice(0, 120), round(Number(amount)), categoryId || null, 'manual', Date.now());
+  return id;
+}
+
+// ---------- bank sync ----------
+export async function linkBank(db, userId, publicToken, institution) {
+  const { accessToken, itemId } = await plaid.exchange(publicToken);
+  db.prepare('INSERT INTO items (id, user_id, access_token, institution, created) VALUES (?,?,?,?,?)')
+    .run(itemId, userId, encrypt(accessToken), institution || 'Bank', Date.now());
+  await syncItem(db, itemId);
+  return itemId;
+}
+
+export async function removeBank(db, userId, itemId) {
+  const item = db.prepare('SELECT * FROM items WHERE id = ? AND user_id = ?').get(itemId, userId);
+  if (!item) return false;
+  await plaid.remove(decrypt(item.access_token)).catch(() => {});
+  db.prepare('DELETE FROM items WHERE id = ?').run(itemId);
+  return true;
+}
+
+const daysAgo = (date) => (Date.parse(today()) - Date.parse(date)) / 86400000;
+
+export async function syncItem(db, itemId) {
+  const item = db.prepare('SELECT * FROM items WHERE id = ?').get(itemId);
+  if (!item) return { added: 0 };
+  const accessToken = decrypt(item.access_token);
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(item.user_id);
+  const cats = categories(db, item.user_id);
+  const r = await plaid.sync(accessToken, item.cursor);
+
+  for (const t of r.removed) db.prepare('DELETE FROM transactions WHERE id = ? AND user_id = ?').run(t.transaction_id, item.user_id);
+
+  const upsert = db.prepare(`INSERT INTO transactions (id, user_id, item_id, account_id, date, name, amount, category_id, plaid_category, channel, pending, pending_tx_id, source, created)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET date=excluded.date, name=excluded.name, amount=excluded.amount,
+    pending=excluded.pending, channel=excluded.channel, plaid_category=excluded.plaid_category`);
+  for (const t of r.modified) {
+    const pc = [t.personal_finance_category?.primary, t.personal_finance_category?.detailed].filter(Boolean).join(':');
+    upsert.run(t.transaction_id, item.user_id, itemId, t.account_id, t.date, t.merchant_name || t.name, round(-t.amount),
+      categorize(pc, cats), pc, t.payment_channel, t.pending ? 1 : 0, t.pending_transaction_id, 'plaid', Date.now());
+  }
+
+  const added = [...r.added].sort((a, b) => a.date.localeCompare(b.date));
+  const alerts = [];
+  for (const t of added) {
+    const pc = [t.personal_finance_category?.primary, t.personal_finance_category?.detailed].filter(Boolean).join(':');
+    const tx = { id: t.transaction_id, amount: round(-t.amount), channel: t.payment_channel, plaidCategory: pc, date: t.date, categoryId: categorize(pc, cats) };
+    // Spending before this purchase, so we can tell whether this one crossed the line.
+    const before = monthTotals(db, item.user_id, monthOf(tx.date)).byCat[tx.categoryId || ''] || 0;
+    const preexisting = db.prepare('SELECT 1 FROM transactions WHERE id = ?').get(tx.id);
+    upsert.run(tx.id, item.user_id, itemId, t.account_id, t.date, t.merchant_name || t.name, tx.amount, tx.categoryId, pc,
+      t.payment_channel, t.pending ? 1 : 0, t.pending_transaction_id, 'plaid', Date.now());
+
+    // Alerts only for fresh card purchases, never for the months of history pulled when a bank is first linked.
+    if (!item.initial_done || preexisting || !user.alerts_on || !tx.categoryId) continue;
+    if (!isCardPurchase(tx) || daysAgo(tx.date) > 3 || monthOf(tx.date) !== monthOf(today())) continue;
+    const already = db.prepare('SELECT 1 FROM alerts WHERE tx_id IN (?, ?)').get(tx.id, t.pending_transaction_id || '');
+    if (already) continue;
+    const cat = cats.find((c) => c.id === tx.categoryId);
+    const verdict = evaluatePurchase({ category: cat.name, budget: budgetFor(cat.budgets, monthOf(tx.date)), spentBefore: before, amount: -tx.amount, headsUp: user.heads_up });
+    if (!verdict) continue;
+    db.prepare('INSERT OR IGNORE INTO alerts (tx_id, user_id) VALUES (?,?)').run(tx.id, item.user_id);
+    alerts.push(verdict);
+    await notify(db, item.user_id, { ...verdict, txId: tx.id });
+  }
+
+  db.prepare('UPDATE items SET cursor = ?, initial_done = 1 WHERE id = ?').run(r.cursor, itemId);
+  const accounts = await plaid.accounts(accessToken);
+  for (const a of accounts) {
+    db.prepare(`INSERT INTO accounts (id, item_id, user_id, name, mask, type, subtype, balance) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET name=excluded.name, balance=excluded.balance`)
+      .run(`${itemId}:${a.account_id}`, itemId, item.user_id, a.name, a.mask, a.type, a.subtype, a.balances?.current ?? null);
+  }
+  return { added: added.length, removed: r.removed.length, alerts };
+}
+
+export async function syncUser(db, userId) {
+  const items = db.prepare('SELECT id FROM items WHERE user_id = ?').all(userId);
+  const out = [];
+  for (const i of items) out.push(await syncItem(db, i.id));
+  return out;
+}
