@@ -1,0 +1,111 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+import { Banner, Btn, Field, H2, P, Sheet } from '@/components/ui';
+import { useBudget } from '@/lib/store';
+import { useTheme } from '@/lib/theme';
+import { deleteAccount, finishSignIn, signOut, startSignIn } from '@/lib/api';
+
+// Account part of the Settings tab: sign in with an emailed code, sign out, delete the account.
+export function AccountSection() {
+  const t = useTheme();
+  const { state, refresh } = useBudget();
+  const [open, setOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [note, setNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
+  const email = state?.account.email;
+
+  return (
+    <>
+      <H2>Account</H2>
+      {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
+      {email ? (
+        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
+          <P soft>Signed in as</P>
+          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{email}</Text>
+          <P soft>Your budget is saved to this email. Sign in with it on any phone to see the same numbers.</P>
+          <Btn kind="ghost" title="Sign out" onPress={async () => { await signOut(); await refresh(); setNote({ tone: 'green', text: 'Signed out. Sign in again to get your budget back.' }); }} />
+          {confirmDelete ? (
+            <View style={{ gap: 10 }}>
+              <Banner tone="over">This deletes your budget, goals, history and bank connections for good. It can't be undone.</Banner>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Btn kind="ghost" title="Keep my account" onPress={() => setConfirmDelete(false)} style={{ flex: 1 }} />
+                <Btn kind="danger" title="Delete everything" style={{ flex: 1 }} onPress={async () => {
+                  try { await deleteAccount(); setConfirmDelete(false); await refresh(); setNote({ tone: 'green', text: 'Your account and its data are deleted.' }); }
+                  catch (e: any) { setNote({ tone: 'over', text: e.message }); }
+                }} />
+              </View>
+            </View>
+          ) : <Btn kind="danger" title="Delete account" onPress={() => setConfirmDelete(true)} />}
+        </View>
+      ) : (
+        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
+          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Keep your budget safe</Text>
+          <P soft>Sign in with your email so you don't lose anything if you change phones. What you've set up so far stays.</P>
+          <Btn title="Sign in with email" onPress={() => setOpen(true)} />
+        </View>
+      )}
+      {open ? (
+        <SignInSheet
+          onClose={() => setOpen(false)}
+          onDone={async (r) => {
+            setOpen(false);
+            await refresh();
+            setNote({ tone: 'green', text: r.switched ? `Signed in as ${r.email}. This phone now shows the budget saved to that email.` : `Signed in as ${r.email}.` });
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function SignInSheet({ onClose, onDone }: { onClose: () => void; onDone: (r: { email: string; switched: boolean }) => void }) {
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [devCode, setDevCode] = useState<string | undefined>();
+
+  const send = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const r = await startSignIn(email.trim());
+      setEmail(r.email); setDevCode(r.devCode); setCode(''); setStep('code');
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const verify = async () => {
+    setBusy(true); setErr(null);
+    try { onDone(await finishSignIn(email, code)); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+
+  return (
+    <Sheet visible onClose={onClose} title={step === 'email' ? 'Sign in with email' : 'Check your email'}>
+      {step === 'email' ? (
+        <>
+          <P soft>We'll email you a 6-digit code. No password needed.</P>
+          <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address"
+            autoCapitalize="none" autoComplete="email" textContentType="emailAddress" autoFocus onSubmitEditing={send} />
+          {err ? <Banner tone="over">{err}</Banner> : null}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Btn kind="ghost" title="Cancel" onPress={onClose} style={{ flex: 1 }} />
+            <Btn title="Send code" onPress={send} disabled={busy || !email.includes('@')} style={{ flex: 1 }} />
+          </View>
+        </>
+      ) : (
+        <>
+          <P soft>We sent a code to {email}. It works for 10 minutes.</P>
+          {devCode ? <Banner tone="green">Test mode: your code is {devCode}</Banner> : null}
+          <Field label="6-digit code" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} placeholder="123456"
+            keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" autoFocus onSubmitEditing={verify}
+            style={{ fontSize: 24, letterSpacing: 6 }} />
+          {err ? <Banner tone="over">{err}</Banner> : null}
+          <Btn title="Sign in" onPress={verify} disabled={busy || code.length !== 6} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Btn kind="ghost" title="Change email" onPress={() => { setStep('email'); setErr(null); }} style={{ flex: 1 }} />
+            <Btn kind="ghost" title="Send a new code" onPress={send} disabled={busy} style={{ flex: 1 }} />
+          </View>
+        </>
+      )}
+    </Sheet>
+  );
+}

@@ -4,6 +4,7 @@ import { openDb, newId, decrypt } from './db.js';
 import { plaid, plaidMode, queueMockPurchase } from './plaid.js';
 import { notify } from './push.js';
 import { verifyPlaidWebhook } from './webhook.js';
+import { startLogin, verifyLogin, logout, deleteAccount } from './auth.js';
 import {
   createUser, userByToken, getState, saveCategories, checkPurchase, addTransaction,
   linkBank, removeBank, syncItem, syncUser, today,
@@ -31,13 +32,45 @@ export function createApp(db = openDb()) {
     const user = token && userByToken(db, token);
     if (!user) return res.status(401).json({ error: 'Not signed in' });
     req.user = user;
+    req.token = token;
     next();
+  };
+  const optionalAuth = (req, _res, next) => {
+    const token = (req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    if (token) req.user = userByToken(db, token) || undefined;
+    next();
+  };
+  // Simple per-address limit on asking for sign-in codes (on top of the per-email limit).
+  const hits = new Map();
+  const limitCodes = (req, res, next) => {
+    const now = Date.now(), key = req.ip;
+    const list = (hits.get(key) || []).filter((t) => now - t < 3600_000);
+    if (list.length >= 20) return res.status(429).json({ error: 'Too many sign-in attempts. Try again later.' });
+    list.push(now); hits.set(key, list); next();
   };
 
   app.get('/health', (_req, res) => res.json({ ok: true, plaid: plaidMode }));
 
   // A new install gets its own private account and a secret token stored on the phone.
   app.post('/api/users', (_req, res) => res.status(201).json({ token: createUser(db).token }));
+
+  // ---------- email sign-in ----------
+  app.post('/api/auth/start', limitCodes, wrap(async (req, res) => {
+    const r = await startLogin(db, (req.body || {}).email);
+    res.json({ ok: true, email: r.email, devCode: r.devCode });
+  }));
+  app.post('/api/auth/verify', optionalAuth, (req, res) => {
+    const { email, code } = req.body || {};
+    res.json(verifyLogin(db, email, code, req.user));
+  });
+  app.post('/api/auth/logout', auth, (req, res) => {
+    logout(db, req.token);
+    res.json({ ok: true });
+  });
+  app.delete('/api/account', auth, wrap(async (req, res) => {
+    await deleteAccount(db, req.user.id);
+    res.json({ ok: true });
+  }));
 
   app.get('/api/state', auth, (req, res) => {
     const month = req.query.month || today().slice(0, 7);

@@ -38,7 +38,20 @@ export function openDb(file = process.env.DB_FILE || 'budget.db') {
     CREATE TABLE IF NOT EXISTS notifications (
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, tx_id TEXT, created INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created INTEGER NOT NULL, last_used INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS login_codes (
+      email TEXT NOT NULL, code_hash TEXT NOT NULL, expires INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS login_codes_email ON login_codes(email);
   `);
+  // Older databases: add the email column, and turn each install's original token into a session.
+  if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'email')) {
+    db.exec('ALTER TABLE users ADD COLUMN email TEXT');
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email) WHERE email IS NOT NULL');
+  db.exec('INSERT OR IGNORE INTO sessions (token_hash, user_id, created, last_used) SELECT token_hash, id, created, created FROM users');
   return db;
 }
 

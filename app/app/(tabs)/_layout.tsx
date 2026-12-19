@@ -20,7 +20,7 @@ export default function TabLayout() {
       <Tabs.Screen name="activity" options={{ title: 'Activity', tabBarIcon: icon({ ios: 'list.bullet.rectangle', android: 'receipt_long', web: 'receipt_long' }) }} />
       <Tabs.Screen name="goals" options={{ title: 'Goals', tabBarIcon: icon({ ios: 'banknote.fill', android: 'savings', web: 'savings' }) }} />
       <Tabs.Screen name="stats" options={{ title: 'Stats', tabBarIcon: icon({ ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }) }} />
-      <Tabs.Screen name="bank" options={{ title: 'Bank', tabBarIcon: icon({ ios: 'building.columns.fill', android: 'account_balance', web: 'account_balance' }) }} />
+      <Tabs.Screen name="bank" options={{ title: 'Settings', tabBarIcon: icon({ ios: 'gearshape.fill', android: 'settings', web: 'settings' }) }} />
     </Tabs>
   );
 }

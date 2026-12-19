@@ -10,10 +10,12 @@ const pad = (n) => String(n).padStart(2, '0');
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const round = (n) => Math.round(n * 100) / 100;
 
-export function createUser(db) {
+export function createUser(db, email = null) {
   const id = newId();
   const token = randomBytes(32).toString('base64url');
-  db.prepare('INSERT INTO users (id, token_hash, created) VALUES (?,?,?)').run(id, hashToken(token), Date.now());
+  // users.token_hash is kept only for older databases; sign-in tokens live in sessions.
+  db.prepare('INSERT INTO users (id, token_hash, created, email) VALUES (?,?,?,?)').run(id, hashToken(randomBytes(32).toString('hex')), Date.now(), email);
+  db.prepare('INSERT INTO sessions (token_hash, user_id, created, last_used) VALUES (?,?,?,?)').run(hashToken(token), id, Date.now(), Date.now());
   STARTER_CATEGORIES.forEach((c, i) => {
     const cid = newId();
     db.prepare('INSERT INTO categories (id, user_id, name, ord, match) VALUES (?,?,?,?,?)').run(cid, id, c.name, i, JSON.stringify(c.match));
@@ -22,7 +24,12 @@ export function createUser(db) {
   return { id, token };
 }
 
-export const userByToken = (db, token) => db.prepare('SELECT * FROM users WHERE token_hash = ?').get(hashToken(token));
+export function userByToken(db, token) {
+  const h = hashToken(token);
+  const user = db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').get(h);
+  if (user) db.prepare('UPDATE sessions SET last_used = ? WHERE token_hash = ?').run(Date.now(), h);
+  return user;
+}
 
 function categories(db, userId) {
   const cats = db.prepare('SELECT * FROM categories WHERE user_id = ? ORDER BY ord, name').all(userId);
@@ -43,7 +50,7 @@ function monthTotals(db, userId, month) {
 }
 
 export function getState(db, userId, month = monthOf(today())) {
-  const user = db.prepare('SELECT heads_up, alerts_on FROM users WHERE id = ?').get(userId);
+  const user = db.prepare('SELECT heads_up, alerts_on, email FROM users WHERE id = ?').get(userId);
   const cats = categories(db, userId);
   const totals = monthTotals(db, userId, month);
   const categoriesOut = cats.map((c) => ({ id: c.id, name: c.name, budget: budgetFor(c.budgets, month), spent: round(totals.byCat[c.id] || 0) }));
@@ -71,6 +78,7 @@ export function getState(db, userId, month = monthOf(today())) {
     banks: db.prepare('SELECT id, institution, created FROM items WHERE user_id = ? ORDER BY created').all(userId),
     notifications: db.prepare('SELECT id, kind, title, body, created FROM notifications WHERE user_id = ? ORDER BY created DESC LIMIT 30').all(userId),
     settings: { headsUp: user.heads_up, alertsOn: !!user.alerts_on },
+    account: { email: user.email || null },
   };
 }
 

@@ -16,6 +16,7 @@ server/   The server that talks to banks through Plaid and sends notifications (
   - *Early heads-up (optional):* sent when a category passes 75% or 90%, so people are warned before they go over.
   - Never sent for the months of history imported when a bank is first connected, for transfers, or for rent and bill payments.
 - **Warning before saving** a purchase typed in by hand, if it would go over budget.
+- **Email sign-in** with a 6-digit code (no passwords). A budget set up before signing in is kept, the same email on a second phone shows the same budget, and people can sign out or delete their account.
 - **Savings goals** with how much to save each month to hit the date.
 - **Statistics:** where the money went, six months of income against spending, a savings-rate scale, and month-by-month figures.
 
@@ -60,6 +61,15 @@ cd app && npx eas-cli@latest build --profile development --platform ios
 
 Use `--platform android` for Android.
 
+## Email sign-in
+
+Sign-in codes are emailed through [Resend](https://resend.com):
+
+1. Create a Resend account and verify the domain you'll send from.
+2. In `server/.env`, set `RESEND_API_KEY` and `EMAIL_FROM` (for example `Budget <codes@your-domain.com>`).
+
+Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_CODE=1` while testing to also show the code inside the app. Codes last 10 minutes and allow 5 wrong tries. Each email can ask for 5 codes an hour, and each network address for 20.
+
 ## Phone notifications
 
 1. Run `npx eas-cli@latest init` in `app/`. This adds your EAS project ID to `app.json` and lets phones get a push address.
@@ -69,9 +79,9 @@ Use `--platform android` for Android.
 ## Before launching to the public
 
 - [ ] Replace the bundle ID `com.example.budget` in `app/app.json` (and `PLAID_ANDROID_PACKAGE`) with your own.
-- [ ] Add real sign-in (email or Apple/Google). Right now each phone gets an anonymous account, so a person can't move to a new phone or use two devices.
+- [ ] Set up Resend (or another email service) for sign-in codes. You may also want Sign in with Apple, which Apple requires if you add other social logins such as Google.
 - [ ] Host the server somewhere always on (Render, Fly.io, Railway or similar) with HTTPS and database backups, and set `NODE_ENV=production`.
-- [ ] Add rate limiting to the server.
+- [ ] Add rate limiting to the rest of the server (sign-in codes are already limited).
 - [ ] Get Plaid production approval, and write a privacy policy that explains what bank data you keep.
 - [ ] Apple Developer account ($99 a year) and Google Play account ($25 once) to publish. Then run `eas build --profile production` and `eas submit`.
 

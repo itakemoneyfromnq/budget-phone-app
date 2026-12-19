@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { getSecret, setSecret } from './storage';
+import { deleteSecret, getSecret, setSecret } from './storage';
 
 export const API_URL: string =
   process.env.EXPO_PUBLIC_API_URL || (Constants.expoConfig?.extra?.apiUrl as string) || 'http://localhost:4000';
@@ -19,6 +19,7 @@ export type State = {
   banks: { id: string; institution: string; created: number }[];
   notifications: { id: string; kind: string; title: string; body: string; created: number }[];
   settings: { headsUp: number; alertsOn: boolean };
+  account: { email: string | null };
   plaidMode: 'mock' | 'sandbox' | 'production';
 };
 
@@ -52,4 +53,33 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
   return json as T;
+}
+
+// ---------- email sign-in ----------
+export const startSignIn = (email: string) =>
+  api<{ ok: true; email: string; devCode?: string }>('POST', '/api/auth/start', { email });
+
+/** Checks the emailed code. On success this phone switches to the signed-in account. */
+export async function finishSignIn(email: string, code: string) {
+  const r = await api<{ token: string; email: string; switched: boolean }>('POST', '/api/auth/verify', { email, code });
+  token = r.token;
+  await setSecret(TOKEN_KEY, r.token);
+  return r;
+}
+
+async function forgetToken() {
+  token = null;
+  await deleteSecret(TOKEN_KEY);
+}
+
+/** Signs this phone out. The next request starts a fresh, empty budget. */
+export async function signOut() {
+  await api('POST', '/api/auth/logout').catch(() => {});
+  await forgetToken();
+}
+
+/** Deletes the account and all of its data, then starts fresh. */
+export async function deleteAccount() {
+  await api('DELETE', '/api/account');
+  await forgetToken();
 }

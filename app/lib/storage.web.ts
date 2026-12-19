@@ -5,3 +5,6 @@ export const getSecret = async (key: string) => {
 export const setSecret = async (key: string, value: string) => {
   try { localStorage.setItem(key, value); } catch {}
 };
+export const deleteSecret = async (key: string) => {
+  try { localStorage.removeItem(key); } catch {}
+};

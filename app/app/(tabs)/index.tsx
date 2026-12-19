@@ -63,6 +63,12 @@ export default function BudgetScreen() {
           <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Connect your bank</Text>
           <P soft>Purchases show up here on their own, and you get a phone alert if one puts you over budget.</P>
         </Pressable>
+      ) : st && !st.account.email ? (
+        <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
+          style={{ marginTop: 18, backgroundColor: t.card, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: t.line }}>
+          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Sign in to keep your budget safe</Text>
+          <P soft>Use your email so nothing is lost if you change phones.</P>
+        </Pressable>
       ) : null}
       {near.map((c) => (
         <Banner key={c.id} tone={c.spent > c.budget ? 'over' : 'pink'}>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Platform, Switch, Text, View } from 'react-native';
 import { Header } from '@/components/Header';
+import { AccountSection } from '@/components/AccountSection';
 import { Banner, Btn, Chips, Field, H2, P, Screen } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -56,7 +57,8 @@ export default function BankScreen() {
   };
 
   return (
-    <Screen header={<Header title="Bank & alerts" months={false}><Text style={{ color: '#fff', opacity: 0.9, marginTop: 8, fontSize: 15 }}>Your bank sends new purchases here on their own.</Text></Header>}>
+    <Screen header={<Header title="Settings" months={false}><Text style={{ color: '#fff', opacity: 0.9, marginTop: 8, fontSize: 15 }}>Your account, your bank and your alerts.</Text></Header>}>
+      <AccountSection />
       {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
       {mock ? <Banner>Test mode: the server is using a pretend bank with sample transactions. Add Plaid keys to the server to connect real banks.</Banner> : null}
 
