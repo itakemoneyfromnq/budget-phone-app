@@ -48,6 +48,7 @@ cd server && npm test
 1. Create a free account at plaid.com and copy your **client ID** and **sandbox secret** from the dashboard.
 2. Copy `server/.env.example` to `server/.env`, then fill in `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV=sandbox` and `ENCRYPTION_KEY`.
 3. In sandbox, Plaid's test login is `user_good` / `pass_good`.
+   To check the whole bank flow without a phone, run `npm run check:plaid` in `server/`. It connects a test bank, imports its transactions, adds a purchase that goes over budget, and confirms the alert fires.
 4. For new purchases to arrive on their own, the server needs a public HTTPS address. Set `PLAID_WEBHOOK_URL` to `https://<your-server>/api/plaid/webhook`. The server checks Plaid's signature on every webhook.
 5. To connect real people's banks, apply for Plaid **production** access. Plaid charges per connected account.
 

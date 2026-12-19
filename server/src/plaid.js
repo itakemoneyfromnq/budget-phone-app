@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 const ENV = process.env.PLAID_ENV || (process.env.PLAID_CLIENT_ID ? 'sandbox' : 'mock');
 export const plaidMode = ENV;
 
-async function call(path, body) {
+export async function call(path, body) {
   const res = await fetch(`https://${ENV}.plaid.com${path}`, {
     method: 'POST',
     headers: {
