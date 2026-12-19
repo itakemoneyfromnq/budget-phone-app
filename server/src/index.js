@@ -177,7 +177,9 @@ export function createApp(db = openDb()) {
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     if (!err.status || err.status >= 500) console.error(err);
-    res.status(err.status || 500).json({ error: err.status && err.status < 500 ? err.message : 'Something went wrong' });
+    // Plaid's own error messages (status 502) are safe to show and help people fix the problem.
+    const shown = err.status && (err.status < 500 || err.status === 502);
+    res.status(err.status || 500).json({ error: shown ? err.message : 'Something went wrong', code: err.code });
   });
   return app;
 }
