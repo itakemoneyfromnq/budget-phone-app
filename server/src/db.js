@@ -66,7 +66,8 @@ function key() {
     return createHash('sha256').update('dev-only-key').digest();
   }
   const buf = /^[0-9a-f]{64}$/i.test(k) ? Buffer.from(k, 'hex') : Buffer.from(k, 'base64');
-  if (buf.length !== 32) throw new Error('ENCRYPTION_KEY must be 32 bytes');
+  // Any other value (such as a hosting service's generated secret) is stretched to 32 bytes.
+  if (buf.length !== 32) return createHash('sha256').update(k).digest();
   return buf;
 }
 export function encrypt(text) {

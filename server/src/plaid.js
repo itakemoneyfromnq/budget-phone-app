@@ -35,7 +35,9 @@ const real = {
       country_codes: ['US'],
       language: 'en',
     };
-    if (process.env.PLAID_WEBHOOK_URL) body.webhook = process.env.PLAID_WEBHOOK_URL;
+    // On Render the server knows its own public address, so Plaid's notices can find it without setup.
+    const webhook = process.env.PLAID_WEBHOOK_URL || (process.env.RENDER_EXTERNAL_URL && `${process.env.RENDER_EXTERNAL_URL}/api/plaid/webhook`);
+    if (webhook) body.webhook = webhook;
     if (process.env.PLAID_REDIRECT_URI) body.redirect_uri = process.env.PLAID_REDIRECT_URI;
     if (process.env.PLAID_ANDROID_PACKAGE) body.android_package_name = process.env.PLAID_ANDROID_PACKAGE;
     return (await call('/link/token/create', body)).link_token;

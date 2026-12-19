@@ -1,0 +1,31 @@
+# One-click server setup on Render: render.com → New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: budget-server
+    runtime: node
+    rootDir: server
+    # Free servers sleep after 15 minutes without visits and lose their data when they restart.
+    # For real users, switch to the Starter plan and add the disk below.
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PLAID_ENV
+        value: sandbox
+      - key: PLAID_CLIENT_ID
+        sync: false
+      - key: PLAID_SECRET
+        sync: false
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+    # disk:
+    #   name: data
+    #   mountPath: /var/data
+    # (then add an env var DB_FILE=/var/data/budget.db)
