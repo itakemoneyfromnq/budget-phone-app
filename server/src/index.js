@@ -50,7 +50,7 @@ export function createApp(db = openDb()) {
     list.push(now); hits.set(key, list); next();
   };
 
-  app.get('/', (_req, res) => res.json({ ok: true, message: 'Budget server is running', plaid: plaidMode }));
+  app.get('/', (_req, res) => res.json({ ok: true, message: 'Pinch server is running', plaid: plaidMode }));
   app.get('/health', (_req, res) => res.json({ ok: true, plaid: plaidMode }));
   app.get('/privacy', (_req, res) => res.type('html').send(privacyPage()));
 
@@ -222,5 +222,5 @@ export function createApp(db = openDb()) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 4000;
-  createApp().listen(port, () => console.log(`Budget server on http://localhost:${port} (bank: ${plaidMode})`));
+  createApp().listen(port, () => console.log(`Pinch server on http://localhost:${port} (bank: ${plaidMode})`));
 }

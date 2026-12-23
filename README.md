@@ -1,6 +1,6 @@
-# Budget
+# Pinch
 
-A budgeting app for iPhone and Android that connects to people's bank accounts, tracks spending against monthly budgets and savings goals, and sends a phone notification when a card purchase puts them over budget.
+Pinch is a budgeting app for iPhone and Android that connects to people's bank accounts, tracks spending against monthly budgets and savings goals, and sends a phone notification when a card purchase puts them over budget.
 
 ```
 app/      The phone app (Expo / React Native, TypeScript)

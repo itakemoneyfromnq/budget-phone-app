@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Budget",
+    "name": "Pinch",
     "slug": "budget",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,7 +16,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#00A86B",
+        "backgroundColor": "#3DCC7D",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -36,14 +36,15 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#3DCC7D",
+          "imageWidth": 220
         }
       ],
       "expo-secure-store",
       [
         "expo-notifications",
         {
-          "color": "#00A86B"
+          "color": "#3DCC7D"
         }
       ]
     ],

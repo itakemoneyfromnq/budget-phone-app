@@ -15,7 +15,7 @@ export function privacyPage() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Budget: Privacy Policy</title>
+<title>Pinch: Privacy Policy</title>
 <style>
   body { font: 17px/1.55 -apple-system, system-ui, sans-serif; max-width: 680px; margin: 0 auto; padding: 24px 20px 60px; color: #1a1a1a; background: #fff; }
   h1 { color: #00a86b; margin-bottom: 4px; }
@@ -28,9 +28,9 @@ export function privacyPage() {
 </head>
 <body>
 <h1>Privacy Policy</h1>
-<p class="soft">Budget app · Last updated ${UPDATED}</p>
+<p class="soft">Pinch app · Last updated ${UPDATED}</p>
 
-<p>Budget helps you track your spending, stick to monthly budgets and save toward goals. This page explains, in plain words, what information the app uses, why, and what control you have over it.</p>
+<p>Pinch helps you track your spending, stick to monthly budgets and save toward goals. This page explains, in plain words, what information the app uses, why, and what control you have over it.</p>
 
 <h2>The short version</h2>
 <ul>
@@ -72,7 +72,7 @@ export function privacyPage() {
 <p>We keep your information while you have an account. To delete everything, open <strong>Settings → Delete account</strong> in the app. This disconnects your banks from Plaid and erases your account, transactions, budgets and goals from our server. You can also disconnect a single bank at any time in Settings.</p>
 
 <h2>Children</h2>
-<p>Budget is not meant for children under 13, and we do not knowingly collect information from them.</p>
+<p>Pinch is not meant for children under 13, and we do not knowingly collect information from them.</p>
 
 <h2>Changes</h2>
 <p>If we change this policy, we will update the date at the top. For big changes, we will let you know in the app.</p>

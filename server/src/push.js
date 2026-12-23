@@ -6,9 +6,9 @@ import { newId } from './db.js';
 // (amounts, stores) in a notification, because it can show on a locked screen.
 // The phone only gets a short, general message; the full text stays in the app.
 const LOCK_SCREEN_BODY = {
-  over: 'Open Budget to see the details.',
-  'over-again': 'Open Budget to see the details.',
-  'heads-up': 'Open Budget to see what you have left.',
+  over: 'Open Pinch to see the details.',
+  'over-again': 'Open Pinch to see the details.',
+  'heads-up': 'Open Pinch to see what you have left.',
 };
 export function pushMessage({ kind, title, body }) {
   if (kind in LOCK_SCREEN_BODY) return { title, body: LOCK_SCREEN_BODY[kind] };

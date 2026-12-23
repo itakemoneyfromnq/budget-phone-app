@@ -29,7 +29,7 @@ const real = {
   async createLinkToken(userId) {
     const body = {
       user: { client_user_id: userId },
-      client_name: 'Budget',
+      client_name: 'Pinch',
       products: ['transactions'],
       transactions: { days_requested: 180 },
       country_codes: ['US'],

@@ -15,7 +15,7 @@ export async function registerForPush(): Promise<string | null> {
   if (!Device.isDevice) return 'Notifications need a real phone, not a simulator.';
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('budget-alerts', {
-      name: 'Budget alerts',
+      name: 'Pinch alerts',
       importance: Notifications.AndroidImportance.HIGH,
     });
   }
