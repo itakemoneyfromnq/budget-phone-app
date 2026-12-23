@@ -49,6 +49,7 @@ export function createApp(db = openDb()) {
     list.push(now); hits.set(key, list); next();
   };
 
+  app.get('/', (_req, res) => res.json({ ok: true, message: 'Budget server is running', plaid: plaidMode }));
   app.get('/health', (_req, res) => res.json({ ok: true, plaid: plaidMode }));
 
   // A new install gets its own private account and a secret token stored on the phone.
