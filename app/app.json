@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.example.budget",
+      "bundleIdentifier": "com.itakemoneyfromnq.budget",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -22,7 +22,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.example.budget"
+      "package": "com.itakemoneyfromnq.budget"
     },
     "web": {
       "bundler": "metro",
@@ -52,6 +52,7 @@
     },
     "extra": {
       "apiUrl": "https://budget-server-3zjo.onrender.com"
-    }
+    },
+    "owner": "itakemoneyfromnq"
   }
 }

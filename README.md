@@ -78,7 +78,7 @@ Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_COD
 
 ## Before launching to the public
 
-- [ ] Replace the bundle ID `com.example.budget` in `app/app.json` (and `PLAID_ANDROID_PACKAGE`) with your own.
+- [x] Bundle ID set to `com.itakemoneyfromnq.budget` in `app/app.json` (use the same value for `PLAID_ANDROID_PACKAGE`).
 - [ ] Set up Resend (or another email service) for sign-in codes. You may also want Sign in with Apple, which Apple requires if you add other social logins such as Google.
 - [ ] Host the server somewhere always on (Render, Fly.io, Railway or similar) with HTTPS and database backups, and set `NODE_ENV=production`.
 - [ ] Add rate limiting to the rest of the server (sign-in codes are already limited).
