@@ -51,7 +51,15 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiUrl": "https://budget-server-3zjo.onrender.com"
+      "apiUrl": "https://budget-server-3zjo.onrender.com",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6cca1f23-2f42-4b17-aab1-9231ec51b2dd"
+      }
     },
     "owner": "itakemoneyfromnq"
   }
