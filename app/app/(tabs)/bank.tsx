@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Platform, Switch, Text, View } from 'react-native';
+import { Linking, Platform, Switch, Text, View } from 'react-native';
 import { Header } from '@/components/Header';
 import { AccountSection } from '@/components/AccountSection';
 import { Banner, Btn, Chips, Field, H2, P, Screen } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import { api } from '@/lib/api';
+import { api, API_URL } from '@/lib/api';
 import { openPlaidLink } from '@/lib/plaid';
 import { registerForPush } from '@/lib/push';
 import { money, parseAmount } from '@/lib/format';
@@ -119,6 +119,8 @@ export default function BankScreen() {
           <P soft>{new Date(n.created).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</P>
         </View>
       )) : <P soft>No alerts yet. That's a good thing.</P>}
+
+      <Btn kind="ghost" title="Privacy policy" onPress={() => Linking.openURL(`${API_URL}/privacy`)} style={{ marginTop: 24 }} />
     </Screen>
   );
 }

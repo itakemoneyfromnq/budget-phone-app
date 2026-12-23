@@ -53,3 +53,14 @@ test('only card purchases count for phone alerts', () => {
   assert.equal(isCardPurchase({ amount: -300, channel: 'online', plaidCategory: 'TRANSFER_OUT:X' }), false);
   assert.equal(isCardPurchase({ amount: 2400, channel: 'other', plaidCategory: 'INCOME:X' }), false);
 });
+
+test('phone notifications leave out amounts and stores', async () => {
+  const { pushMessage } = await import('../src/push.js');
+  const v = evaluatePurchase({ category: 'Eating out', budget: 100, spentBefore: 90, amount: 25 });
+  assert.match(v.body, /\$25/);
+  const p = pushMessage(v);
+  assert.equal(p.title, 'You went over your Eating out budget');
+  assert.doesNotMatch(p.body, /\$|\d/);
+  const h = pushMessage(evaluatePurchase({ category: 'Fun', budget: 100, spentBefore: 50, amount: 45 }));
+  assert.doesNotMatch(h.body, /\$|\d/);
+});

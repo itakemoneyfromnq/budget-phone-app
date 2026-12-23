@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb, newId, decrypt } from './db.js';
 import { plaid, plaidMode, queueMockPurchase } from './plaid.js';
 import { notify } from './push.js';
+import { privacyPage } from './privacy.js';
 import { verifyPlaidWebhook } from './webhook.js';
 import { startLogin, verifyLogin, logout, deleteAccount } from './auth.js';
 import {
@@ -51,6 +52,7 @@ export function createApp(db = openDb()) {
 
   app.get('/', (_req, res) => res.json({ ok: true, message: 'Budget server is running', plaid: plaidMode }));
   app.get('/health', (_req, res) => res.json({ ok: true, plaid: plaidMode }));
+  app.get('/privacy', (_req, res) => res.type('html').send(privacyPage()));
 
   // A new install gets its own private account and a secret token stored on the phone.
   app.post('/api/users', (_req, res) => res.status(201).json({ token: createUser(db).token }));

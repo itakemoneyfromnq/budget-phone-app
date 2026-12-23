@@ -75,6 +75,7 @@ Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_COD
 1. Run `npx eas-cli@latest init` in `app/`. This adds your EAS project ID to `app.json` and lets phones get a push address.
 2. In the app, open **Bank → Turn on phone notifications**. A test notification confirms it works.
 3. Push notifications only work on real phones, not simulators or the web preview.
+4. To follow Apple's rules, phone notifications only name the budget ("You went over your Eating out budget"); amounts and stores appear only inside the app.
 
 ## Before launching to the public
 
@@ -92,3 +93,7 @@ See `server/src/budget.js` (`evaluatePurchase`, `isCardPurchase`) and `syncItem`
 1. Plaid reports a new transaction. The server sorts it into a category using Plaid's category codes.
 2. It skips anything that isn't a card purchase, is more than 3 days old, is from an earlier month, or was already alerted on (pending and posted versions of the same purchase count once).
 3. It compares what the category had spent *before* this purchase with what it has spent *after*. If this purchase crossed the budget, or the category was already over and this added more, the person gets an over-budget alert. If it crossed the heads-up line, they get a heads-up.
+
+## Privacy policy
+
+The server serves the app's privacy policy at `/privacy` (for example https://budget-server-3zjo.onrender.com/privacy), and the app links to it from Settings. Use that link for App Store Connect. Set `PRIVACY_CONTACT_EMAIL` on the server to show a contact address; the policy's wording lives in `server/src/privacy.js`.

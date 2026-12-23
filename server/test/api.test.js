@@ -121,3 +121,10 @@ test('history that arrives after linking does not alert', async () => {
     mockOptions.notReadyFirst = false;
   }
 });
+
+test('privacy policy page is served', async () => {
+  const res = await fetch(`${base}/privacy`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /html/);
+  assert.match(await res.text(), /never sell/);
+});
