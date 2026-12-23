@@ -25,6 +25,8 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: PRIVACY_CONTACT_EMAIL
+        sync: false
     # disk:
     #   name: data
     #   mountPath: /var/data
