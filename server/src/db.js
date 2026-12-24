@@ -50,6 +50,10 @@ export function openDb(file = process.env.DB_FILE || 'budget.db') {
   if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'email')) {
     db.exec('ALTER TABLE users ADD COLUMN email TEXT');
   }
+  // Whether the bank wants the person to sign in again: 'expired', 'expiring' (still works for now) or null.
+  if (!db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'login')) {
+    db.exec('ALTER TABLE items ADD COLUMN login TEXT');
+  }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email) WHERE email IS NOT NULL');
   db.exec('INSERT OR IGNORE INTO sessions (token_hash, user_id, created, last_used) SELECT token_hash, id, created, created FROM users');
   return db;
