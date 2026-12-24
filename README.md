@@ -84,6 +84,7 @@ Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_COD
 - [x] Bundle ID set to `com.itakemoneyfromnq.budget` in `app/app.json` (use the same value for `PLAID_ANDROID_PACKAGE`).
 - [ ] Set up Resend (or another email service) for sign-in codes. You may also want Sign in with Apple, which Apple requires if you add other social logins such as Google.
 - [ ] Host the server somewhere always on (Render, Fly.io, Railway or similar) with HTTPS and database backups, and set `NODE_ENV=production`.
+  - `render.yaml` uses Render's paid Starter plan with a 1 GB disk. The database is on that disk (`DB_FILE=/var/data/budget.db`), so it survives restarts. A free server has no disk and loses all accounts when it restarts.
 - [ ] Add rate limiting to the rest of the server (sign-in codes are already limited).
 - [ ] Get Plaid production approval, and write a privacy policy that explains what bank data you keep.
 - [ ] Apple Developer account ($99 a year) and Google Play account ($25 once) to publish. Then run `eas build --profile production` and `eas submit`.

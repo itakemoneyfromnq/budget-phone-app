@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { api, State } from './api';
+import { api, setSignInLostHandler, State } from './api';
 import { today } from './format';
 
 type Ctx = {
@@ -9,6 +9,9 @@ type Ctx = {
   setMonth: (m: string) => void;
   error: string | null;
   loading: boolean;
+  /** True after the server refused this phone's sign-in, until the person signs in again. */
+  signInLost: boolean;
+  clearSignInLost: () => void;
   refresh: () => Promise<void>;
   /** Runs a change on the server, then reloads. Returns an error message or null. */
   run: (method: string, path: string, body?: unknown) => Promise<string | null>;
@@ -20,6 +23,13 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   const [month, setMonth] = useState(today().slice(0, 7));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signInLost, setSignInLost] = useState(false);
+  const clearSignInLost = useCallback(() => setSignInLost(false), []);
+
+  useEffect(() => {
+    setSignInLostHandler(() => { setState(null); setSignInLost(true); });
+    return () => setSignInLostHandler(null);
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -34,6 +44,8 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
   }, [month]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  // Load a fresh, empty budget so the app keeps working until the person signs in again.
+  useEffect(() => { if (signInLost) refresh(); }, [signInLost]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pull fresh numbers whenever the app comes back to the front.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); });
@@ -50,7 +62,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     }
   }, [refresh]);
 
-  return <BudgetContext.Provider value={{ state, month, setMonth, error, loading, refresh, run }}>{children}</BudgetContext.Provider>;
+  return <BudgetContext.Provider value={{ state, month, setMonth, error, loading, signInLost, clearSignInLost, refresh, run }}>{children}</BudgetContext.Provider>;
 }
 
 export const useBudget = () => {
