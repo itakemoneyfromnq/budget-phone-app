@@ -6,9 +6,10 @@ import { notify } from './push.js';
 import { privacyPage } from './privacy.js';
 import { verifyPlaidWebhook } from './webhook.js';
 import { startLogin, verifyLogin, logout, deleteAccount } from './auth.js';
+import { limit } from './limits.js';
 import {
   createUser, userByToken, getState, saveCategories, checkPurchase, addTransaction,
-  linkBank, removeBank, syncItem, syncUser, today,
+  linkBank, removeBank, reconnectToken, finishReconnect, setBankLogin, syncItem, syncUser, today,
 } from './service.js';
 
 const isMonth = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
@@ -18,14 +19,19 @@ const num = (v, name) => { const n = Number(v); if (!Number.isFinite(n)) throw b
 
 export function createApp(db = openDb()) {
   const app = express();
-  app.use(express.json({ limit: '200kb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
-
   // The phone app doesn't need this; the web preview does. Requests carry a bearer token, not cookies.
   app.use((req, res, next) => {
     res.set({ 'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE' });
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
   });
+
+  // Render checks this often, so it comes before the limits.
+  app.get('/health', (_req, res) => res.json({ ok: true, plaid: plaidMode }));
+
+  // Everything together, per network address. Generous, because phones on one mobile network can share an address.
+  app.use(limit({ max: 1200, minutes: 5 }));
+  app.use(express.json({ limit: '200kb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
   const auth = (req, res, next) => {
@@ -41,28 +47,26 @@ export function createApp(db = openDb()) {
     if (token) req.user = userByToken(db, token) || undefined;
     next();
   };
-  // Simple per-address limit on asking for sign-in codes (on top of the per-email limit).
-  const hits = new Map();
-  const limitCodes = (req, res, next) => {
-    const now = Date.now(), key = req.ip;
-    const list = (hits.get(key) || []).filter((t) => now - t < 3600_000);
-    if (list.length >= 20) return res.status(429).json({ error: 'Too many sign-in attempts. Try again later.' });
-    list.push(now); hits.set(key, list); next();
-  };
+  // Tighter limits where calls cost money, send email or allow guessing.
+  const tooManySignIns = 'Too many sign-in attempts. Try again later.';
+  const limitCodes = limit({ max: 20, minutes: 60, message: tooManySignIns }); // on top of the per-email limit
+  const limitVerify = limit({ max: 60, minutes: 60, message: tooManySignIns });
+  const limitNewAccounts = limit({ max: 60, minutes: 60, message: 'Too many new accounts from this network. Try again later.' });
+  const limitBank = limit({ max: 60, minutes: 60, key: (req) => req.user.id, message: 'Too many bank requests. Try again in an hour.' });
+  app.post(['/api/plaid/link-token', '/api/plaid/exchange', '/api/plaid/sync', '/api/plaid/items/:id/link-token', '/api/plaid/items/:id/reconnected'], auth, limitBank);
 
   app.get('/', (_req, res) => res.json({ ok: true, message: 'Pinch server is running', plaid: plaidMode }));
-  app.get('/health', (_req, res) => res.json({ ok: true, plaid: plaidMode }));
   app.get('/privacy', (_req, res) => res.type('html').send(privacyPage()));
 
   // A new install gets its own private account and a secret token stored on the phone.
-  app.post('/api/users', (_req, res) => res.status(201).json({ token: createUser(db).token }));
+  app.post('/api/users', limitNewAccounts, (_req, res) => res.status(201).json({ token: createUser(db).token }));
 
   // ---------- email sign-in ----------
   app.post('/api/auth/start', limitCodes, wrap(async (req, res) => {
     const r = await startLogin(db, (req.body || {}).email);
     res.json({ ok: true, email: r.email, devCode: r.devCode });
   }));
-  app.post('/api/auth/verify', optionalAuth, (req, res) => {
+  app.post('/api/auth/verify', limitVerify, optionalAuth, (req, res) => {
     const { email, code } = req.body || {};
     res.json(verifyLogin(db, email, code, req.user));
   });
@@ -177,6 +181,19 @@ export function createApp(db = openDb()) {
     res.json({ results: await syncUser(db, req.user.id) });
   }));
 
+  // Signing in again to a bank whose login expired: the app opens Plaid with this token, then calls /reconnected.
+  app.post('/api/plaid/items/:id/link-token', auth, wrap(async (req, res) => {
+    const linkToken = await reconnectToken(db, req.user.id, req.params.id);
+    if (!linkToken) return res.status(404).json({ error: 'Bank not found' });
+    res.json({ linkToken, mode: plaidMode });
+  }));
+
+  app.post('/api/plaid/items/:id/reconnected', auth, wrap(async (req, res) => {
+    const result = await finishReconnect(db, req.user.id, req.params.id);
+    if (!result) return res.status(404).json({ error: 'Bank not found' });
+    res.json(result);
+  }));
+
   app.delete('/api/plaid/items/:id', auth, wrap(async (req, res) => {
     const ok = await removeBank(db, req.user.id, req.params.id);
     res.status(ok ? 200 : 404).json({ ok });
@@ -192,6 +209,12 @@ export function createApp(db = openDb()) {
     res.json({ ok: true });
     if (type === 'TRANSACTIONS' && ['SYNC_UPDATES_AVAILABLE', 'DEFAULT_UPDATE', 'INITIAL_UPDATE', 'HISTORICAL_UPDATE'].includes(code)) {
       syncItem(db, itemId).catch((e) => console.error('Webhook sync failed:', e.message));
+    }
+    if (type === 'ITEM') {
+      const login = code === 'ERROR' && req.body.error?.error_code === 'ITEM_LOGIN_REQUIRED' ? 'expired'
+        : code === 'PENDING_EXPIRATION' || code === 'PENDING_DISCONNECT' ? 'expiring'
+          : code === 'LOGIN_REPAIRED' ? null : undefined;
+      if (login !== undefined) setBankLogin(db, itemId, login).catch((e) => console.error('Bank login notice failed:', e.message));
     }
   }));
 

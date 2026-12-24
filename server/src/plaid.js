@@ -26,7 +26,8 @@ export async function call(path, body) {
 }
 
 const real = {
-  async createLinkToken(userId) {
+  // With accessToken, the token is for signing in again to a bank that is already connected.
+  async createLinkToken(userId, accessToken) {
     const body = {
       user: { client_user_id: userId },
       client_name: 'Pinch',
@@ -38,6 +39,11 @@ const real = {
     // On Render the server knows its own public address, so Plaid's notices can find it without setup.
     const webhook = process.env.PLAID_WEBHOOK_URL || (process.env.RENDER_EXTERNAL_URL && `${process.env.RENDER_EXTERNAL_URL}/api/plaid/webhook`);
     if (webhook) body.webhook = webhook;
+    if (accessToken) {
+      body.access_token = accessToken;
+      delete body.products; // Plaid wants these left out when signing in again
+      delete body.transactions;
+    }
     if (process.env.PLAID_REDIRECT_URI) body.redirect_uri = process.env.PLAID_REDIRECT_URI;
     if (process.env.PLAID_ANDROID_PACKAGE) body.android_package_name = process.env.PLAID_ANDROID_PACKAGE;
     return (await call('/link/token/create', body)).link_token;
@@ -73,7 +79,8 @@ const real = {
 const mockQueues = new Map(); // accessToken -> transactions not yet synced
 const mockNotReady = new Set(); // accessTokens whose first sync answers NOT_READY, as real banks often do
 // Tests can make the stand-in bank behave like Plaid right after linking: history arrives a sync later.
-export const mockOptions = { notReadyFirst: false };
+// loginExpired makes it refuse to sync until the person signs in again.
+export const mockOptions = { notReadyFirst: false, loginExpired: false };
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const MOCK_ACCOUNTS = [
@@ -125,6 +132,7 @@ const mock = {
     return { accessToken, itemId: 'mock-item-' + randomBytes(6).toString('hex') };
   },
   async sync(accessToken, cursor) {
+    if (mockOptions.loginExpired) throw Object.assign(new Error('the login details of this item have changed'), { code: 'ITEM_LOGIN_REQUIRED', status: 502 });
     if (mockNotReady.delete(accessToken)) return { added: [], modified: [], removed: [], cursor: cursor || '', status: 'NOT_READY' };
     const added = mockQueues.get(accessToken) || [];
     mockQueues.set(accessToken, []);
