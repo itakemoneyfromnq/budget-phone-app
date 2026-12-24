@@ -32,7 +32,7 @@ const real = {
       client_name: 'Pinch',
       products: ['transactions'],
       transactions: { days_requested: 180 },
-      country_codes: ['US'],
+      country_codes: ['US', 'CA'],
       language: 'en',
     };
     // On Render the server knows its own public address, so Plaid's notices can find it without setup.
