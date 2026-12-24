@@ -4,15 +4,22 @@ services:
     name: budget-server
     runtime: node
     rootDir: server
-    # Free servers sleep after 15 minutes without visits and lose their data when they restart.
-    # For real users, switch to the Starter plan and add the disk below.
-    plan: free
+    # Paid plan: it stays awake and can keep a disk. Free servers lose their data when they restart.
+    plan: starter
+    # Accounts, budgets and bank connections live here, so they survive restarts and updates.
+    # Render charges for storage by size. A disk can grow later but can't shrink.
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: DB_FILE
+        value: /var/data/budget.db
       - key: PLAID_ENV
         value: sandbox
       - key: PLAID_CLIENT_ID
@@ -27,7 +34,3 @@ services:
         sync: false
       - key: PRIVACY_CONTACT_EMAIL
         sync: false
-    # disk:
-    #   name: data
-    #   mountPath: /var/data
-    # (then add an env var DB_FILE=/var/data/budget.db)

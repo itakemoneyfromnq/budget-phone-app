@@ -8,7 +8,7 @@ import { deleteAccount, finishSignIn, signOut, startSignIn } from '@/lib/api';
 // Account part of the Settings tab: sign in with an emailed code, sign out, delete the account.
 export function AccountSection() {
   const t = useTheme();
-  const { state, refresh } = useBudget();
+  const { state, refresh, signInLost, clearSignInLost } = useBudget();
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [note, setNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
@@ -18,6 +18,11 @@ export function AccountSection() {
     <>
       <H2>Account</H2>
       {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
+      {signInLost && !email ? (
+        <View style={{ marginBottom: 10 }}>
+          <Banner tone="over">Your sign-in stopped working, so this phone is showing an empty budget. Sign in with your email to load the budget saved to it.</Banner>
+        </View>
+      ) : null}
       {email ? (
         <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
           <P soft>Signed in as</P>
@@ -49,6 +54,8 @@ export function AccountSection() {
           onClose={() => setOpen(false)}
           onDone={async (r) => {
             setOpen(false);
+            clearSignInLost();
+            setNote(null);
             await refresh();
             setNote({ tone: 'green', text: r.switched ? `Signed in as ${r.email}. This phone now shows the budget saved to that email.` : `Signed in as ${r.email}.` });
           }}

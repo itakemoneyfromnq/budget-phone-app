@@ -25,9 +25,20 @@ export type State = {
 
 const TOKEN_KEY = 'budget-token';
 let token: string | null = null;
+let gettingToken: Promise<string> | null = null;
 
-async function ensureToken() {
-  if (token) return token;
+/** Called when the server no longer knows this phone's sign-in. */
+let onSignInLost: (() => void) | null = null;
+export const setSignInLostHandler = (fn: (() => void) | null) => { onSignInLost = fn; };
+
+// Requests made at the same moment share one new account instead of each making their own.
+function ensureToken(): Promise<string> {
+  if (token) return Promise.resolve(token);
+  gettingToken ??= loadToken().finally(() => { gettingToken = null; });
+  return gettingToken;
+}
+
+async function loadToken(): Promise<string> {
   token = await getSecret(TOKEN_KEY);
   if (!token) {
     const res = await fetch(`${API_URL}/api/users`, { method: 'POST' });
@@ -51,6 +62,14 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
     throw new Error(`Can't reach the budget server at ${API_URL}`);
   }
   const json = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    // Only drop the sign-in that was refused: a slower request may still be using an older one.
+    if (token === tk) {
+      await forgetToken();
+      onSignInLost?.();
+    }
+    throw new Error('Your sign-in stopped working. Sign in again in Settings.');
+  }
   if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
   return json as T;
 }
@@ -74,8 +93,9 @@ async function forgetToken() {
 
 /** Signs this phone out. The next request starts a fresh, empty budget. */
 export async function signOut() {
-  await api('POST', '/api/auth/logout').catch(() => {});
+  const tk = await ensureToken();
   await forgetToken();
+  await fetch(`${API_URL}/api/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${tk}` } }).catch(() => {});
 }
 
 /** Deletes the account and all of its data, then starts fresh. */
