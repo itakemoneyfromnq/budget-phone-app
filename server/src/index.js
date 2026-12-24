@@ -1,7 +1,7 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { openDb, newId, decrypt } from './db.js';
-import { plaid, plaidMode, queueMockPurchase } from './plaid.js';
+import { mayLinkBank, plaid, plaidMode, queueMockPurchase } from './plaid.js';
 import { notify } from './push.js';
 import { privacyPage } from './privacy.js';
 import { verifyPlaidWebhook } from './webhook.js';
@@ -162,11 +162,15 @@ export function createApp(db = openDb()) {
   });
 
   // ---------- banks ----------
-  app.post('/api/plaid/link-token', auth, wrap(async (req, res) => {
+  const canLinkBank = (req, res, next) => {
+    if (mayLinkBank(req.user.email)) return next();
+    res.status(403).json({ error: req.user.email ? "This account isn't allowed to connect a bank. Ask the person who runs Pinch to add your email." : 'Sign in with your email first, then connect your bank.' });
+  };
+  app.post('/api/plaid/link-token', auth, canLinkBank, wrap(async (req, res) => {
     res.json({ linkToken: await plaid.createLinkToken(req.user.id), mode: plaidMode });
   }));
 
-  app.post('/api/plaid/exchange', auth, wrap(async (req, res) => {
+  app.post('/api/plaid/exchange', auth, canLinkBank, wrap(async (req, res) => {
     const { publicToken, institution } = req.body || {};
     if (!publicToken) throw bad('Missing publicToken');
     const itemId = await linkBank(db, req.user.id, publicToken, String(institution || '').slice(0, 80));

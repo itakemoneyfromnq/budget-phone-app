@@ -28,6 +28,9 @@ services:
         sync: false
       - key: PLAID_SECRET
         sync: false
+      # Emails allowed to connect a real bank, separated by commas. Set in Render, not here: this file is public.
+      - key: BANK_ALLOWED_EMAILS
+        sync: false
       - key: ENCRYPTION_KEY
         generateValue: true
       - key: RESEND_API_KEY

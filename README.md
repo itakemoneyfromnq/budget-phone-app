@@ -53,7 +53,7 @@ cd server && npm test
 3. In sandbox, Plaid's test login is `user_good` / `pass_good`.
    To check the whole bank flow without a phone, run `npm run check:plaid` in `server/`. It connects a test bank, imports its transactions, adds a purchase that goes over budget, and confirms the alert fires.
 4. For new purchases to arrive on their own, the server needs a public HTTPS address. Set `PLAID_WEBHOOK_URL` to `https://<your-server>/api/plaid/webhook`. The server checks Plaid's signature on every webhook.
-5. To connect real banks in the US or Canada, apply for Plaid's [Trial plan](https://dashboard.plaid.com/trial-plan) (free, up to 10 connections) or paid **production** access. Then set `PLAID_ENV=production` and `PLAID_SECRET` to the production secret on the server.
+5. To connect real banks in the US or Canada, apply for Plaid's [Trial plan](https://dashboard.plaid.com/trial-plan) (free, up to 10 connections) or paid **production** access. Then set `PLAID_ENV=production` and `PLAID_SECRET` to the production secret on the server, and list the emails allowed to connect a bank in `BANK_ALLOWED_EMAILS` (separated by commas; empty means nobody).
 
 Plaid's sign-in screen uses native code, so it doesn't run in Expo Go. Build a development version of the app once:
 

@@ -5,6 +5,14 @@ import { randomBytes } from 'node:crypto';
 const ENV = process.env.PLAID_ENV || (process.env.PLAID_CLIENT_ID ? 'sandbox' : 'mock');
 export const plaidMode = ENV;
 
+// Real banks can only be connected by the emails listed in BANK_ALLOWED_EMAILS (separated by commas).
+// With no list, nobody can. The pretend banks are open to everyone.
+export function mayLinkBank(email, env = ENV) {
+  if (env !== 'production') return true;
+  const allowed = (process.env.BANK_ALLOWED_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return !!email && allowed.includes(email.toLowerCase());
+}
+
 export async function call(path, body) {
   const res = await fetch(`https://${ENV}.plaid.com${path}`, {
     method: 'POST',
