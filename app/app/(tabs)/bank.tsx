@@ -32,9 +32,24 @@ export default function BankScreen() {
       setNote({ tone: 'over', text: e.message });
     } finally { setBusy(false); }
   };
+  // Signing in again keeps the same connection, so nothing already imported is lost.
+  const reconnect = async (id: string, institution: string) => {
+    setBusy(true); setNote(null);
+    try {
+      const { linkToken, mode } = await api<{ linkToken: string; mode: string }>('POST', `/api/plaid/items/${id}/link-token`);
+      if (mode === 'mock' || await openPlaidLink(linkToken)) {
+        await api('POST', `/api/plaid/items/${id}/reconnected`);
+        setNote({ tone: 'green', text: `${institution} is connected again.` });
+        await refresh();
+      }
+    } catch (e: any) {
+      setNote({ tone: 'over', text: e.message });
+    } finally { setBusy(false); }
+  };
   const sync = async () => {
     setBusy(true);
     const e = await run('POST', '/api/plaid/sync');
+    if (e) await refresh(); // other banks may have updated, or one may now need a new sign-in
     setNote(e ? { tone: 'over', text: e } : { tone: 'green', text: 'Up to date.' });
     setBusy(false);
   };
@@ -72,6 +87,14 @@ export default function BankScreen() {
               <Text style={{ color: t.soft }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
             </View>
           ))}
+          {b.login ? (
+            <>
+              <Banner tone="over">{b.login === 'expired'
+                ? 'This bank needs you to sign in again. New purchases won\'t show up until you do.'
+                : 'This connection is about to expire. Sign in again to keep new purchases coming in.'}</Banner>
+              <Btn title="Reconnect" onPress={() => reconnect(b.id, b.institution)} disabled={busy || (Platform.OS === 'web' && !mock)} />
+            </>
+          ) : null}
           <Btn kind="danger" title="Disconnect" onPress={async () => { const e = await run('DELETE', `/api/plaid/items/${b.id}`); if (e) setNote({ tone: 'over', text: e }); }} />
         </View>
       )) : <P soft>No bank connected yet.</P>}

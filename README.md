@@ -12,6 +12,7 @@ server/   The server that talks to banks through Plaid and sends notifications (
 ## What it does
 
 - **Bank connection.** People sign in to their bank through Plaid. Purchases and income arrive on their own and are sorted into categories.
+- **Reconnecting a bank.** When a bank asks for a new sign-in, the app says so and shows a Reconnect button. History stays.
 - **Budgets.** A monthly amount per category, "left to spend" for the month, and an on-pace marker. Changing a budget applies from that month onward.
 - **Phone alerts.**
   - *Over budget:* sent only when a card purchase (in a store or online) puts a category over its budget.
@@ -70,7 +71,7 @@ Sign-in codes are emailed through [Resend](https://resend.com):
 1. Create a Resend account and verify the domain you'll send from.
 2. In `server/.env`, set `RESEND_API_KEY` and `EMAIL_FROM` (for example `Budget <codes@your-domain.com>`).
 
-Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_CODE=1` while testing to also show the code inside the app. Codes last 10 minutes and allow 5 wrong tries. Each email can ask for 5 codes an hour, and each network address for 20.
+Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_CODE=1` while testing to also show the code inside the app. Codes last 10 minutes and allow 5 wrong tries. Each email can ask for 5 codes an hour, and each network address for 20. The other limits are in `server/src/index.js`.
 
 ## Phone notifications
 
@@ -85,7 +86,7 @@ Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_COD
 - [ ] Set up Resend (or another email service) for sign-in codes. You may also want Sign in with Apple, which Apple requires if you add other social logins such as Google.
 - [ ] Host the server somewhere always on (Render, Fly.io, Railway or similar) with HTTPS and database backups, and set `NODE_ENV=production`.
   - `render.yaml` uses Render's paid Starter plan with a 1 GB disk. The database is on that disk (`DB_FILE=/var/data/budget.db`), so it survives restarts. A free server has no disk and loses all accounts when it restarts.
-- [ ] Add rate limiting to the rest of the server (sign-in codes are already limited).
+- [x] Rate limiting on the whole server, with tighter limits on sign-in, new accounts and bank requests.
 - [ ] Get Plaid production approval, and write a privacy policy that explains what bank data you keep.
 - [ ] Apple Developer account ($99 a year) and Google Play account ($25 once) to publish. Then run `eas build --profile production` and `eas submit`.
 

@@ -75,7 +75,7 @@ export function getState(db, userId, month = monthOf(today())) {
     goals: db.prepare('SELECT id, name, target, saved, date FROM goals WHERE user_id = ? ORDER BY COALESCE(date, \'9999\'), created').all(userId),
     accounts: db.prepare(`SELECT a.id, a.name, a.mask, a.type, a.subtype, a.balance, i.institution FROM accounts a JOIN items i ON i.id = a.item_id
         WHERE a.user_id = ? ORDER BY i.created, a.name`).all(userId),
-    banks: db.prepare('SELECT id, institution, created FROM items WHERE user_id = ? ORDER BY created').all(userId),
+    banks: db.prepare('SELECT id, institution, created, login FROM items WHERE user_id = ? ORDER BY created').all(userId),
     notifications: db.prepare('SELECT id, kind, title, body, created FROM notifications WHERE user_id = ? ORDER BY created DESC LIMIT 30').all(userId),
     settings: { headsUp: user.heads_up, alertsOn: !!user.alerts_on },
     account: { email: user.email || null },
@@ -146,6 +146,30 @@ export async function removeBank(db, userId, itemId) {
   return true;
 }
 
+// login: 'expired', 'expiring' or null (working). Tells the person once each time it gets worse.
+export async function setBankLogin(db, itemId, login) {
+  const item = db.prepare('SELECT user_id, login FROM items WHERE id = ?').get(itemId);
+  if (!item || item.login === login || (item.login === 'expired' && login === 'expiring')) return;
+  db.prepare('UPDATE items SET login = ? WHERE id = ?').run(login, itemId);
+  if (!login) return;
+  await notify(db, item.user_id, login === 'expired'
+    ? { kind: 'bank-login', title: 'Your bank needs you to sign in again', body: 'New purchases won\'t show up until you do. Open Settings in Pinch and tap Reconnect.' }
+    : { kind: 'bank-login', title: 'Your bank connection is about to expire', body: 'Open Settings in Pinch and tap Reconnect to keep new purchases coming in.' });
+}
+
+export async function reconnectToken(db, userId, itemId) {
+  const item = db.prepare('SELECT access_token FROM items WHERE id = ? AND user_id = ?').get(itemId, userId);
+  return item ? plaid.createLinkToken(userId, decrypt(item.access_token)) : null;
+}
+
+// After signing in again the bank keeps its access token, so its accounts and history stay as they were.
+export async function finishReconnect(db, userId, itemId) {
+  if (!db.prepare('SELECT 1 FROM items WHERE id = ? AND user_id = ?').get(itemId, userId)) return null;
+  const result = await syncItem(db, itemId);
+  await setBankLogin(db, itemId, null);
+  return result;
+}
+
 const daysAgo = (date) => (Date.parse(today()) - Date.parse(date)) / 86400000;
 
 export async function syncItem(db, itemId) {
@@ -154,7 +178,16 @@ export async function syncItem(db, itemId) {
   const accessToken = decrypt(item.access_token);
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(item.user_id);
   const cats = categories(db, item.user_id);
-  const r = await plaid.sync(accessToken, item.cursor);
+  let r;
+  try {
+    r = await plaid.sync(accessToken, item.cursor);
+  } catch (e) {
+    if (e.code !== 'ITEM_LOGIN_REQUIRED') throw e;
+    await setBankLogin(db, itemId, 'expired');
+    throw Object.assign(new Error(`${item.institution} needs you to sign in again.`), { status: 409, code: e.code });
+  }
+  // It works, so an expired login was repaired. One that is only about to expire still needs renewing.
+  if (item.login === 'expired') await setBankLogin(db, itemId, null);
 
   for (const t of r.removed) db.prepare('DELETE FROM transactions WHERE id = ? AND user_id = ?').run(t.transaction_id, item.user_id);
 
@@ -208,6 +241,11 @@ export async function syncItem(db, itemId) {
 export async function syncUser(db, userId) {
   const items = db.prepare('SELECT id FROM items WHERE user_id = ?').all(userId);
   const out = [];
-  for (const i of items) out.push(await syncItem(db, i.id));
+  let failed;
+  // One bank's trouble shouldn't keep the others from updating.
+  for (const i of items) {
+    try { out.push(await syncItem(db, i.id)); } catch (e) { failed ??= e; }
+  }
+  if (failed) throw failed;
   return out;
 }

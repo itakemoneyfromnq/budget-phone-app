@@ -16,7 +16,7 @@ export type State = {
   categories: Category[]; transactions: Tx[]; goals: Goal[];
   history: { month: string; income: number; spending: number; budget: number }[];
   accounts: { id: string; name: string; mask: string; type: string; subtype: string; balance: number | null; institution: string }[];
-  banks: { id: string; institution: string; created: number }[];
+  banks: { id: string; institution: string; created: number; login?: 'expired' | 'expiring' | null }[];
   notifications: { id: string; kind: string; title: string; body: string; created: number }[];
   settings: { headsUp: number; alertsOn: boolean };
   account: { email: string | null };

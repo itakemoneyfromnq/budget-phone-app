@@ -55,8 +55,17 @@ export default function BudgetScreen() {
     </>
   );
 
+  const needsLogin = st?.banks.find((b) => b.login === 'expired') ?? st?.banks.find((b) => b.login);
+
   return (
     <Screen header={header}>
+      {needsLogin ? (
+        <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
+          style={{ marginTop: 18, backgroundColor: t.card, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: t.over }}>
+          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Reconnect {needsLogin.institution}</Text>
+          <P soft>{needsLogin.login === 'expired' ? "It needs you to sign in again. New purchases won't show up until you do." : 'The connection is about to expire. Sign in again to keep new purchases coming in.'}</P>
+        </Pressable>
+      ) : null}
       {st && !st.banks.length ? (
         <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
           style={{ marginTop: 18, backgroundColor: t.card, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: t.line }}>
