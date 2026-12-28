@@ -20,11 +20,16 @@ services:
         value: "22"
       - key: DB_FILE
         value: /var/data/budget.db
+      # "sandbox" for Plaid's pretend bank, "production" for real banks. Set in Render, so an update
+      # from this file never switches a live server back to the pretend bank.
       - key: PLAID_ENV
-        value: sandbox
+        sync: false
       - key: PLAID_CLIENT_ID
         sync: false
       - key: PLAID_SECRET
+        sync: false
+      # Emails allowed to connect a real bank, separated by commas. Set in Render, not here: this file is public.
+      - key: BANK_ALLOWED_EMAILS
         sync: false
       - key: ENCRYPTION_KEY
         generateValue: true
