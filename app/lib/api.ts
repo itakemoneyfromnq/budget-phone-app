@@ -7,7 +7,7 @@ export const API_URL: string =
 export type Category = { id: string; name: string; budget: number; spent: number };
 export type Tx = {
   id: string; date: string; name: string; amount: number; categoryId: string | null;
-  pending: boolean; source: 'manual' | 'plaid'; channel: string | null; transfer: boolean;
+  pending: boolean; source: 'manual' | 'plaid'; channel: string | null; transfer: boolean; plaidCategory: string | null;
 };
 export type Goal = { id: string; name: string; target: number; saved: number; date: string | null };
 export type Warning = { kind: 'over' | 'over-again' | 'heads-up'; title: string; body: string };

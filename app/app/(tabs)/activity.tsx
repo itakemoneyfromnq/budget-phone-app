@@ -43,11 +43,13 @@ export default function ActivityScreen() {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Text style={{ color: t.soft, fontSize: 14 }}>{dayLabel(x.date)}{x.pending ? ' · Pending' : ''}{x.source === 'plaid' ? ' · Bank' : ''}</Text>
-              {x.transfer ? <Text style={{ color: t.soft, fontSize: 14 }}>· Transfer (not counted)</Text>
+              {x.transfer && x.amount > 0 ? <Text style={{ color: t.soft, fontSize: 14 }}>· Transfer (not counted)</Text>
                 : x.amount < 0 ? (
                   <Pressable accessibilityRole="button" onPress={() => setPicking(x)}
                     style={{ borderWidth: 1.5, borderColor: t.line, borderRadius: 8, paddingHorizontal: 10, minHeight: 34, justifyContent: 'center' }}>
-                    <Text style={{ color: catName(x.categoryId) ? t.ink : t.over, fontSize: 14 }}>{catName(x.categoryId) || 'Pick a category'} ▾</Text>
+                    <Text style={{ color: x.transfer ? t.soft : catName(x.categoryId) ? t.ink : t.over, fontSize: 14 }}>
+                      {x.transfer ? 'Transfer (not counted)' : catName(x.categoryId) || 'Pick a category'} ▾
+                    </Text>
                   </Pressable>
                 ) : <Text style={{ color: t.soft, fontSize: 14 }}>· Income</Text>}
               {x.source === 'manual' ? (
@@ -68,8 +70,11 @@ export default function ActivityScreen() {
       {adding ? <AddSheet onClose={() => setAdding(false)} /> : null}
       {picking && state ? (
         <Sheet visible onClose={() => setPicking(null)} title={picking.name}>
-          <P soft>Which category is this?</P>
-          <Chips value={picking.categoryId || ''} options={state.categories.map((c) => [c.id, c.name] as [string, string])}
+          <P soft>{picking.transfer ? 'Was this a purchase? Pick a category and it will count.' : 'Which category is this?'}</P>
+          <Chips value={picking.categoryId || ''} options={[
+            ...state.categories.map((c) => [c.id, c.name] as [string, string]),
+            ...(picking.plaidCategory?.startsWith('TRANSFER_') ? [['', 'Transfer (not counted)'] as [string, string]] : []),
+          ]}
             onChange={async (id) => { const err = await run('PATCH', `/api/transactions/${picking.id}`, { categoryId: id }); setMsg(err); setPicking(null); }} />
         </Sheet>
       ) : null}

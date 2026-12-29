@@ -13,6 +13,7 @@ server/   The server that talks to banks through Plaid and sends notifications (
 
 - **Bank connection.** People sign in to their bank through Plaid. Purchases and income arrive on their own and are sorted into categories.
 - **Reconnecting a bank.** When a bank asks for a new sign-in, the app says so and shows a Reconnect button. History stays.
+- **Transfers** are not counted as spending. If the bank labels a real purchase a transfer, tap it in Activity and pick a category, and it counts.
 - **Budgets.** A monthly amount per category, "left to spend" for the month, and an on-pace marker. Changing a budget applies from that month onward.
 - **Phone alerts.**
   - *Over budget:* sent only when a card purchase (in a store or online) puts a category over its budget.
