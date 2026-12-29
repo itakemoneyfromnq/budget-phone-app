@@ -105,10 +105,11 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
   );
 }
 
-export function Chips<T extends string>({ value, options, onChange }: { value: T | ''; options: [T, string][]; onChange: (v: T) => void }) {
+/** `scroll` keeps the chips on one line that slides sideways. */
+export function Chips<T extends string>({ value, options, onChange, scroll }: { value: T | ''; options: [T, string][]; onChange: (v: T) => void; scroll?: boolean }) {
   const t = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+  const chips = (
+    <View style={{ flexDirection: 'row', flexWrap: scroll ? 'nowrap' : 'wrap', gap: 8 }}>
       {options.map(([v, label]) => (
         <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
           style={[s.chip, { borderColor: v === value ? t.ink : t.line, backgroundColor: v === value ? t.ink : t.bg }]}>
@@ -116,6 +117,13 @@ export function Chips<T extends string>({ value, options, onChange }: { value: T
         </Pressable>
       ))}
     </View>
+  );
+  if (!scroll) return chips;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+      style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18 }}>
+      {chips}
+    </ScrollView>
   );
 }
 

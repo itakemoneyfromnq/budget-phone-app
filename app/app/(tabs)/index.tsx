@@ -5,7 +5,10 @@ import { Header } from '@/components/Header';
 import { Banner, Bar, Btn, Field, H2, P, Screen, Sheet, s } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import { daysIn, money, monthName, parseAmount } from '@/lib/format';
+import { daysIn, money, monthName, parseAmount, UNCATEGORIZED } from '@/lib/format';
+
+// `at` makes every tap count as new, so tapping the same category again still opens it.
+const openActivity = (category: string) => router.navigate({ pathname: '/activity', params: { category, at: String(Date.now()) } });
 
 export default function BudgetScreen() {
   const t = useTheme();
@@ -91,21 +94,21 @@ export default function BudgetScreen() {
 
       <H2 right={<Btn kind="ghost" title="Edit budgets" onPress={() => setEditing(true)} />}>Categories</H2>
       {st?.categories.map((c) => (
-        <Pressable key={c.id} onPress={() => setEditing(true)} accessibilityRole="button" style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
+        <Pressable key={c.id} onPress={() => openActivity(c.id)} accessibilityRole="button" accessibilityHint="Shows its purchases" style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
           <View style={[s.row, { marginBottom: 8 }]}>
             <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>{c.name}</Text>
             <Text style={{ color: c.spent > c.budget ? t.over : t.soft, fontWeight: c.spent > c.budget ? '700' : '400' }}>
-              {money(c.spent, 0)} / {money(c.budget, 0)}
+              {money(c.spent, 0)} / {money(c.budget, 0)}  ›
             </Text>
           </View>
           <Bar value={c.spent} max={c.budget} over={c.spent > c.budget} />
         </Pressable>
       ))}
       {st && st.uncategorized > 0 ? (
-        <View style={{ paddingVertical: 12 }}>
-          <View style={s.row}><Text style={{ color: t.ink, fontWeight: '700' }}>Uncategorized</Text><Text style={{ color: t.soft }}>{money(st.uncategorized, 0)}</Text></View>
-          <P soft>Pick a category for these in Activity.</P>
-        </View>
+        <Pressable onPress={() => openActivity(UNCATEGORIZED)} accessibilityRole="button" style={{ paddingVertical: 12 }}>
+          <View style={s.row}><Text style={{ color: t.ink, fontWeight: '700' }}>Uncategorized</Text><Text style={{ color: t.soft }}>{money(st.uncategorized, 0)}  ›</Text></View>
+          <P soft>Tap to pick a category for these.</P>
+        </Pressable>
       ) : null}
 
       {editing && st ? (

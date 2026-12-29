@@ -8,7 +8,7 @@ import { verifyPlaidWebhook } from './webhook.js';
 import { startLogin, verifyLogin, logout, deleteAccount } from './auth.js';
 import { limit } from './limits.js';
 import {
-  createUser, userByToken, getState, saveCategories, checkPurchase, addTransaction, pickCategory,
+  createUser, userByToken, getState, listTransactions, saveCategories, checkPurchase, addTransaction, pickCategory,
   linkBank, removeBank, reconnectToken, finishReconnect, setBankLogin, syncItem, syncUser, today,
 } from './service.js';
 
@@ -95,6 +95,11 @@ export function createApp(db = openDb()) {
   app.post('/api/check-purchase', auth, (req, res) => {
     const { categoryId, amount, date } = req.body || {};
     res.json({ warning: checkPurchase(db, req.user.id, { categoryId, amount: num(amount, 'amount'), date: isDate(date) ? date : undefined }) });
+  });
+
+  // Every month at once, for looking through a category's whole history.
+  app.get('/api/transactions', auth, (req, res) => {
+    res.json({ transactions: listTransactions(db, req.user.id) });
   });
 
   app.post('/api/transactions', auth, (req, res) => {
