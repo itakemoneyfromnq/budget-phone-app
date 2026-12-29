@@ -8,12 +8,16 @@ export type Category = { id: string; name: string; budget: number; spent: number
 export type Tx = {
   id: string; date: string; name: string; amount: number; categoryId: string | null;
   pending: boolean; source: 'manual' | 'plaid'; channel: string | null; transfer: boolean; plaidCategory: string | null;
+  /** The server remembers a category picked for this one, because its name is a store. */
+  remembers?: boolean;
 };
 export type Goal = { id: string; name: string; target: number; saved: number; date: string | null };
 export type Warning = { kind: 'over' | 'over-again' | 'heads-up'; title: string; body: string };
 export type State = {
   month: string; today: string; income: number; spending: number; budget: number; uncategorized: number;
   categories: Category[]; transactions: Tx[]; goals: Goal[];
+  /** Stores the person has sorted before, newest first. */
+  stores?: { name: string; categoryId: string }[];
   history: { month: string; income: number; spending: number; budget: number }[];
   accounts: { id: string; name: string; mask: string; type: string; subtype: string; balance: number | null; institution: string }[];
   banks: { id: string; institution: string; created: number; login?: 'expired' | 'expiring' | null }[];

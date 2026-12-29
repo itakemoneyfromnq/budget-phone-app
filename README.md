@@ -14,6 +14,7 @@ server/   The server that talks to banks through Plaid and sends notifications (
 - **Bank connection.** People sign in to their bank through Plaid. Purchases and income arrive on their own and are sorted into categories.
 - **Reconnecting a bank.** When a bank asks for a new sign-in, the app says so and shows a Reconnect button. History stays.
 - **Transfers** are not counted as spending. If the bank labels a real purchase a transfer, tap it in Activity and pick a category, and it counts.
+- **Learning.** When someone picks a category for a purchase, Pinch remembers it for that store and sorts the next ones the same way (and that store's other purchases from the same month on, except ones they sorted themselves). The latest pick wins. Typing a store's name in + Add suggests it with its category. Names that aren't a store, such as e-transfers and withdrawals, are never remembered. It all happens on the server; nothing goes to an outside AI service. See `storeKey` in `server/src/budget.js` and `pickCategory` in `server/src/service.js`.
 - **Budgets.** A monthly amount per category, "left to spend" for the month, and an on-pace marker. Changing a budget applies from that month onward.
 - **Phone alerts.**
   - *Over budget:* sent only when a card purchase (in a store or online) puts a category over its budget.
@@ -95,7 +96,7 @@ Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_COD
 
 See `server/src/budget.js` (`evaluatePurchase`, `isCardPurchase`) and `syncItem` in `server/src/service.js`:
 
-1. Plaid reports a new transaction. The server sorts it into a category using Plaid's category codes.
+1. Plaid reports a new transaction. The server sorts it into the category the person last picked for that store, or else by Plaid's category codes.
 2. It skips anything that isn't a card purchase, is more than 3 days old, is from an earlier month, or was already alerted on (pending and posted versions of the same purchase count once).
 3. It compares what the category had spent *before* this purchase with what it has spent *after*. If this purchase crossed the budget, or the category was already over and this added more, the person gets an over-budget alert. If it crossed the heads-up line, they get a heads-up.
 

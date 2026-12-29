@@ -71,6 +71,7 @@ export default function ActivityScreen() {
       {picking && state ? (
         <Sheet visible onClose={() => setPicking(null)} title={picking.name}>
           <P soft>{picking.transfer ? 'Was this a purchase? Pick a category and it will count.' : 'Which category is this?'}</P>
+          {picking.remembers ? <P soft>Pinch will remember your pick for this store.</P> : null}
           <Chips value={picking.categoryId || ''} options={[
             ...state.categories.map((c) => [c.id, c.name] as [string, string]),
             ...(picking.plaidCategory?.startsWith('TRANSFER_') ? [['', 'Transfer (not counted)'] as [string, string]] : []),
@@ -89,8 +90,22 @@ function AddSheet({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
   const [date, setDate] = useState(month === today().slice(0, 7) ? today() : `${month}-01`);
   const [cat, setCat] = useState('');
+  const [catPicked, setCatPicked] = useState(false); // chosen by tapping, so typing no longer changes it
   const [warning, setWarning] = useState<Warning | null>(null);
   const [err, setErr] = useState<string | null>(null);
+
+  // Stores sorted before that match what's typed so far, like a keyboard suggesting your name.
+  const typed = name.trim().toLowerCase();
+  const matches = type === 'out' && typed
+    ? (state?.stores ?? []).filter((x) => ` ${x.name.toLowerCase()}`.includes(` ${typed}`)) : [];
+  const suggestions = matches.filter((x) => x.name.toLowerCase() !== typed).slice(0, 3);
+  const typeName = (v: string) => {
+    setName(v);
+    if (catPicked) return;
+    const known = state?.stores?.find((x) => x.name.toLowerCase() === v.trim().toLowerCase());
+    setCat(known?.categoryId ?? '');
+  };
+  const fillFrom = (x: { name: string; categoryId: string }) => { setName(x.name); setCat(x.categoryId); setCatPicked(false); };
 
   // Ask the server, as the person types, whether this would go over budget.
   useEffect(() => {
@@ -119,12 +134,16 @@ function AddSheet({ onClose }: { onClose: () => void }) {
     <Sheet visible onClose={onClose} title="Add transaction">
       <Seg value={type} options={[['out', 'Spent'], ['in', 'Income']]} onChange={setType} />
       <Field label="Amount" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" autoFocus />
-      <Field label="What was it?" value={name} onChangeText={setName} placeholder="e.g. Groceries at the corner shop" />
+      <Field label="What was it?" value={name} onChangeText={typeName} placeholder="e.g. Groceries at the corner shop" />
+      {suggestions.length && state ? (
+        <Chips value="" options={suggestions.map((x, i) => [String(i), `${x.name} · ${state.categories.find((c) => c.id === x.categoryId)?.name ?? ''}`] as [string, string])}
+          onChange={(i) => fillFrom(suggestions[Number(i)])} />
+      ) : null}
       <Field label="Date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
       {type === 'out' && state ? (
         <View style={{ gap: 8 }}>
           <P>Category</P>
-          <Chips value={cat} options={state.categories.map((c) => [c.id, c.name] as [string, string])} onChange={setCat} />
+          <Chips value={cat} options={state.categories.map((c) => [c.id, c.name] as [string, string])} onChange={(id) => { setCat(id); setCatPicked(true); }} />
         </View>
       ) : null}
       {warning ? <Banner tone={over ? 'pink' : 'green'}>{over ? 'Warning: ' : ''}{warning.body}</Banner> : null}

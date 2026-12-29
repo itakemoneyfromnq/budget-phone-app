@@ -80,6 +80,20 @@ export function categorize(plaidCategory, categories) {
   return null;
 }
 
+// Names that describe a kind of payment instead of a store. Two of them can be for completely different things.
+const NOT_A_STORE = /\b(e ?)?(transfer|tfr|trf|withdrawal|abm|atm|cheque|check|deposit)\b/;
+const FILLER = new Set(['payment', 'purchase', 'pos', 'debit', 'credit', 'card', 'visa', 'mastercard', 'interac', 'online', 'bill', 'pending']);
+
+// What makes two purchases "the same store": the name without capitals, accents, punctuation and store numbers,
+// so "TIM HORTONS #0412" and "Tim Hortons" match. Returns null for names that aren't a store.
+export function storeKey(name) {
+  const words = String(name || '').normalize('NFKD').replace(/[\u0300-\u036f'\u2019]/g, '').toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/\p{N}/u.test(w));
+  const key = words.join(' ');
+  if (!key || NOT_A_STORE.test(key) || words.every((w) => FILLER.has(w))) return null;
+  return key;
+}
+
 export const STARTER_CATEGORIES = [
   { name: 'Rent & housing', budget: 1200, match: ['RENT_AND_UTILITIES_RENT', 'HOME_IMPROVEMENT'] },
   { name: 'Groceries', budget: 450, match: ['FOOD_AND_DRINK_GROCERIES'] },
