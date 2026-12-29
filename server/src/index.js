@@ -8,7 +8,7 @@ import { verifyPlaidWebhook } from './webhook.js';
 import { startLogin, verifyLogin, logout, deleteAccount } from './auth.js';
 import { limit } from './limits.js';
 import {
-  createUser, userByToken, getState, saveCategories, checkPurchase, addTransaction,
+  createUser, userByToken, getState, saveCategories, checkPurchase, addTransaction, pickCategory,
   linkBank, removeBank, reconnectToken, finishReconnect, setBankLogin, syncItem, syncUser, today,
 } from './service.js';
 
@@ -109,8 +109,8 @@ export function createApp(db = openDb()) {
   app.patch('/api/transactions/:id', auth, (req, res) => {
     const { categoryId } = req.body || {};
     if (categoryId && !db.prepare('SELECT 1 FROM categories WHERE id = ? AND user_id = ?').get(categoryId, req.user.id)) throw bad('Unknown category');
-    const r = db.prepare('UPDATE transactions SET category_id = ? WHERE id = ? AND user_id = ?').run(categoryId || null, req.params.id, req.user.id);
-    res.status(r.changes ? 200 : 404).json({ ok: !!r.changes });
+    const ok = pickCategory(db, req.user.id, req.params.id, categoryId || null);
+    res.status(ok ? 200 : 404).json({ ok });
   });
 
   app.delete('/api/transactions/:id', auth, (req, res) => {

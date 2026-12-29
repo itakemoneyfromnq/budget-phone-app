@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { categorize, storeKey } from './budget.js';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 export function openDb(file = process.env.DB_FILE || 'budget.db') {
@@ -45,6 +46,10 @@ export function openDb(file = process.env.DB_FILE || 'budget.db') {
       email TEXT NOT NULL, code_hash TEXT NOT NULL, expires INTEGER NOT NULL,
       attempts INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS login_codes_email ON login_codes(email);
+    CREATE TABLE IF NOT EXISTS learned (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, store TEXT NOT NULL, name TEXT NOT NULL,
+      category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE, updated INTEGER NOT NULL,
+      PRIMARY KEY (user_id, store));
   `);
   // Older databases: add the email column, and turn each install's original token into a session.
   if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'email')) {
@@ -54,9 +59,34 @@ export function openDb(file = process.env.DB_FILE || 'budget.db') {
   if (!db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'login')) {
     db.exec('ALTER TABLE items ADD COLUMN login TEXT');
   }
+  // Whether the person chose this category themselves, instead of the bank's label or what Pinch learned.
+  if (!db.prepare('PRAGMA table_info(transactions)').all().some((c) => c.name === 'picked')) learnFromHistory(db);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email) WHERE email IS NOT NULL');
   db.exec('INSERT OR IGNORE INTO sessions (token_hash, user_id, created, last_used) SELECT token_hash, id, created, created FROM users');
   return db;
+}
+
+// Older databases didn't record picks. A category that isn't the one the bank's label leads to was picked by hand.
+function learnFromHistory(db) {
+  db.exec('BEGIN');
+  try {
+    db.exec('ALTER TABLE transactions ADD COLUMN picked INTEGER NOT NULL DEFAULT 0');
+    const cats = db.prepare('SELECT id, user_id, match FROM categories').all().map((c) => ({ ...c, match: JSON.parse(c.match) }));
+    const mark = db.prepare('UPDATE transactions SET picked = 1 WHERE id = ?');
+    const learn = db.prepare('INSERT OR REPLACE INTO learned (user_id, store, name, category_id, updated) VALUES (?,?,?,?,?)');
+    // Oldest first, so the most recent pick for a store is the one that stays.
+    for (const t of db.prepare('SELECT * FROM transactions WHERE category_id IS NOT NULL ORDER BY date, created').all()) {
+      const own = cats.filter((c) => c.user_id === t.user_id);
+      if (!own.some((c) => c.id === t.category_id) || t.category_id === categorize(t.plaid_category, own)) continue;
+      mark.run(t.id);
+      const store = storeKey(t.name);
+      if (store && t.amount < 0) learn.run(t.user_id, store, t.name, t.category_id, Date.now());
+    }
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
 }
 
 export const newId = () => randomBytes(9).toString('base64url');

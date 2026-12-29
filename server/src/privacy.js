@@ -1,7 +1,7 @@
 // The app's privacy policy, served at /privacy so the app and App Store can link to it.
 // Set PRIVACY_CONTACT_EMAIL on the server to show a contact address.
 
-const UPDATED = 'December 23, 2026';
+const UPDATED = 'December 29, 2026';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -51,6 +51,7 @@ export function privacyPage() {
 <h2>How we use it</h2>
 <ul>
   <li>To show your spending, budgets, goals and statistics.</li>
+  <li>To remember which category you pick for a store, so your next purchase there is sorted the same way. This happens on our own server and is only used for your account.</li>
   <li>To alert you when a card purchase takes you close to or over a budget. Phone notifications only name the budget; amounts and stores are shown only inside the app.</li>
   <li>To send sign-in codes to your email.</li>
 </ul>

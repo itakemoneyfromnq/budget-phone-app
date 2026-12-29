@@ -2,7 +2,7 @@ import { newId, hashToken, encrypt, decrypt } from './db.js';
 import { plaid } from './plaid.js';
 import { notify } from './push.js';
 import {
-  STARTER_CATEGORIES, budgetFor, categorize, evaluatePurchase, isCardPurchase, isTransfer, monthOf, shiftMonth,
+  STARTER_CATEGORIES, budgetFor, categorize, evaluatePurchase, isCardPurchase, isTransfer, monthOf, shiftMonth, storeKey,
 } from './budget.js';
 import { randomBytes } from 'node:crypto';
 
@@ -35,6 +35,48 @@ function categories(db, userId) {
   const cats = db.prepare('SELECT * FROM categories WHERE user_id = ? ORDER BY ord, name').all(userId);
   const rows = db.prepare('SELECT b.* FROM budgets b JOIN categories c ON c.id = b.category_id WHERE c.user_id = ?').all(userId);
   return cats.map((c) => ({ id: c.id, name: c.name, ord: c.ord, match: JSON.parse(c.match), budgets: rows.filter((r) => r.category_id === c.id) }));
+}
+
+// ---------- learning from the person's picks ----------
+const learnedFor = (db, userId, store) =>
+  (store && db.prepare('SELECT category_id FROM learned WHERE user_id = ? AND store = ?').get(userId, store)?.category_id) || null;
+
+// The category for a purchase nobody has sorted: what the person picked for this store last time, else the bank's label.
+const autoCategory = (db, userId, { name, amount, plaidCategory }, cats) =>
+  (amount < 0 && learnedFor(db, userId, storeKey(name))) || categorize(plaidCategory, cats);
+
+function remember(db, userId, name, categoryId) {
+  const store = storeKey(name);
+  if (!store) return;
+  if (categoryId) {
+    db.prepare('INSERT OR REPLACE INTO learned (user_id, store, name, category_id, updated) VALUES (?,?,?,?,?)').run(userId, store, name, categoryId, Date.now());
+  } else {
+    db.prepare('DELETE FROM learned WHERE user_id = ? AND store = ?').run(userId, store);
+  }
+}
+
+// The person puts a purchase in a category (or, with null, takes it out). Pinch remembers it for the store, and
+// updates that store's other purchases from the same month on, except the ones the person sorted themselves.
+export function pickCategory(db, userId, txId, categoryId) {
+  const tx = db.prepare('SELECT * FROM transactions WHERE id = ? AND user_id = ?').get(txId, userId);
+  if (!tx) return false;
+  db.exec('BEGIN');
+  try {
+    db.prepare('UPDATE transactions SET category_id = ?, picked = 1 WHERE id = ?').run(categoryId || null, txId);
+    const store = tx.amount < 0 && storeKey(tx.name);
+    if (store) {
+      remember(db, userId, tx.name, categoryId);
+      const cats = categories(db, userId);
+      const set = db.prepare('UPDATE transactions SET category_id = ? WHERE id = ?');
+      const others = db.prepare('SELECT * FROM transactions WHERE user_id = ? AND date >= ? AND picked = 0 AND amount < 0').all(userId, monthOf(tx.date));
+      for (const o of others) if (storeKey(o.name) === store) set.run(categoryId || categorize(o.plaid_category, cats), o.id);
+    }
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+  return true;
 }
 
 function monthTotals(db, userId, month) {
@@ -70,7 +112,9 @@ export function getState(db, userId, month = monthOf(today())) {
     categories: categoriesOut,
     transactions: db.prepare(`SELECT id, date, name, amount, category_id AS categoryId, pending, source, channel, account_id AS accountId,
         plaid_category AS plaidCategory FROM transactions WHERE user_id = ? AND date LIKE ? ORDER BY date DESC, created DESC`).all(userId, month + '%')
-      .map((t) => ({ ...t, pending: !!t.pending, transfer: isTransfer(t) })),
+      .map((t) => ({ ...t, pending: !!t.pending, transfer: isTransfer(t), remembers: t.amount < 0 && !!storeKey(t.name) })),
+    // Stores the person has sorted before, newest first. The app suggests them while they type.
+    stores: db.prepare('SELECT name, category_id AS categoryId FROM learned WHERE user_id = ? ORDER BY updated DESC LIMIT 300').all(userId),
     history,
     goals: db.prepare('SELECT id, name, target, saved, date FROM goals WHERE user_id = ? ORDER BY COALESCE(date, \'9999\'), created').all(userId),
     accounts: db.prepare(`SELECT a.id, a.name, a.mask, a.type, a.subtype, a.balance, i.institution FROM accounts a JOIN items i ON i.id = a.item_id
@@ -105,7 +149,7 @@ export function saveCategories(db, userId, month, list) {
     keep.add(id);
   });
   for (const id of existing.keys()) if (!keep.has(id)) {
-    db.prepare('UPDATE transactions SET category_id = NULL WHERE category_id = ?').run(id);
+    db.prepare('UPDATE transactions SET category_id = NULL, picked = 0 WHERE category_id = ?').run(id);
     db.prepare('DELETE FROM categories WHERE id = ?').run(id);
   }
 }
@@ -124,8 +168,12 @@ export function checkPurchase(db, userId, { categoryId, amount, date = today() }
 
 export function addTransaction(db, userId, { date, name, amount, categoryId }) {
   const id = newId();
-  db.prepare(`INSERT INTO transactions (id, user_id, date, name, amount, category_id, source, created) VALUES (?,?,?,?,?,?,?,?)`)
-    .run(id, userId, date, String(name).slice(0, 120), round(Number(amount)), categoryId || null, 'manual', Date.now());
+  const what = String(name).trim().slice(0, 120);
+  const amt = round(Number(amount));
+  const category = categoryId || (amt < 0 ? learnedFor(db, userId, storeKey(what)) : null);
+  db.prepare(`INSERT INTO transactions (id, user_id, date, name, amount, category_id, picked, source, created) VALUES (?,?,?,?,?,?,?,?,?)`)
+    .run(id, userId, date, what, amt, category, categoryId ? 1 : 0, 'manual', Date.now());
+  if (categoryId && amt < 0) remember(db, userId, what, categoryId);
   return id;
 }
 
@@ -193,29 +241,31 @@ export async function syncItem(db, itemId) {
   const picked = new Map();
   for (const t of r.added) {
     if (!t.pending_transaction_id) continue;
-    const old = db.prepare('SELECT category_id, plaid_category FROM transactions WHERE id = ? AND user_id = ?').get(t.pending_transaction_id, item.user_id);
-    if (old?.category_id && old.category_id !== categorize(old.plaid_category, cats)) picked.set(t.transaction_id, old.category_id);
+    const old = db.prepare('SELECT category_id, picked FROM transactions WHERE id = ? AND user_id = ?').get(t.pending_transaction_id, item.user_id);
+    if (old?.picked) picked.set(t.transaction_id, old.category_id);
   }
   for (const t of r.removed) db.prepare('DELETE FROM transactions WHERE id = ? AND user_id = ?').run(t.transaction_id, item.user_id);
 
-  const upsert = db.prepare(`INSERT INTO transactions (id, user_id, item_id, account_id, date, name, amount, category_id, plaid_category, channel, pending, pending_tx_id, source, created)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET date=excluded.date, name=excluded.name, amount=excluded.amount,
+  const upsert = db.prepare(`INSERT INTO transactions (id, user_id, item_id, account_id, date, name, amount, category_id, picked, plaid_category, channel, pending, pending_tx_id, source, created)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET date=excluded.date, name=excluded.name, amount=excluded.amount,
     pending=excluded.pending, channel=excluded.channel, plaid_category=excluded.plaid_category`);
   for (const t of r.modified) {
     const pc = [t.personal_finance_category?.primary, t.personal_finance_category?.detailed].filter(Boolean).join(':');
-    upsert.run(t.transaction_id, item.user_id, itemId, t.account_id, t.date, t.merchant_name || t.name, round(-t.amount),
-      categorize(pc, cats), pc, t.payment_channel, t.pending ? 1 : 0, t.pending_transaction_id, 'plaid', Date.now());
+    const name = t.merchant_name || t.name, amount = round(-t.amount);
+    upsert.run(t.transaction_id, item.user_id, itemId, t.account_id, t.date, name, amount,
+      autoCategory(db, item.user_id, { name, amount, plaidCategory: pc }, cats), 0, pc, t.payment_channel, t.pending ? 1 : 0, t.pending_transaction_id, 'plaid', Date.now());
   }
 
   const added = [...r.added].sort((a, b) => a.date.localeCompare(b.date));
   const alerts = [];
   for (const t of added) {
     const pc = [t.personal_finance_category?.primary, t.personal_finance_category?.detailed].filter(Boolean).join(':');
-    const tx = { id: t.transaction_id, amount: round(-t.amount), channel: t.payment_channel, plaidCategory: pc, date: t.date, categoryId: picked.get(t.transaction_id) || categorize(pc, cats) };
+    const tx = { id: t.transaction_id, name: t.merchant_name || t.name, amount: round(-t.amount), channel: t.payment_channel, plaidCategory: pc, date: t.date };
+    tx.categoryId = picked.has(tx.id) ? picked.get(tx.id) : autoCategory(db, item.user_id, tx, cats);
     // Spending before this purchase, so we can tell whether this one crossed the line.
     const before = monthTotals(db, item.user_id, monthOf(tx.date)).byCat[tx.categoryId || ''] || 0;
     const preexisting = db.prepare('SELECT 1 FROM transactions WHERE id = ?').get(tx.id);
-    upsert.run(tx.id, item.user_id, itemId, t.account_id, t.date, t.merchant_name || t.name, tx.amount, tx.categoryId, pc,
+    upsert.run(tx.id, item.user_id, itemId, t.account_id, t.date, tx.name, tx.amount, tx.categoryId, picked.has(tx.id) ? 1 : 0, pc,
       t.payment_channel, t.pending ? 1 : 0, t.pending_transaction_id, 'plaid', Date.now());
 
     // Alerts only for fresh card purchases, never for the months of history pulled when a bank is first linked.

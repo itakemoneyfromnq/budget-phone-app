@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 process.env.PLAID_ENV = 'sandbox';
 process.env.PUSH_DISABLED = '1';
 const { openDb, encrypt } = await import('../src/db.js');
-const { createUser, getState, syncItem, today } = await import('../src/service.js');
+const { createUser, getState, pickCategory, syncItem, today } = await import('../src/service.js');
 const { isTransfer } = await import('../src/budget.js');
 
 let next;
@@ -21,7 +21,7 @@ function setup() {
   const { id } = createUser(db);
   db.prepare('INSERT INTO items (id, user_id, access_token, institution, created) VALUES (?,?,?,?,?)').run('i', id, encrypt('t'), 'Bank', 1);
   const cat = db.prepare("SELECT id FROM categories WHERE user_id = ? AND name = 'Transport'").get(id).id;
-  const pick = (tx, c) => db.prepare('UPDATE transactions SET category_id = ? WHERE id = ?').run(c, tx);
+  const pick = (tx, c) => pickCategory(db, id, tx, c);
   return { db, id, cat, pick };
 }
 
