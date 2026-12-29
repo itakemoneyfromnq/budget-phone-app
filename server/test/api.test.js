@@ -128,3 +128,14 @@ test('privacy policy page is served', async () => {
   assert.match(res.headers.get('content-type'), /html/);
   assert.match(await res.text(), /never sell/);
 });
+
+test('lists purchases from every month, only for their owner', async () => {
+  const tk = (await api('POST', '/api/users', null, null)).body.token;
+  const cat = (await api('GET', '/api/state', null, tk)).body.categories.find((c) => c.name === 'Shopping').id;
+  for (const date of ['2026-10-05', '2026-12-05']) {
+    await api('POST', '/api/transactions', { date, name: 'Odd store name', amount: -10, categoryId: cat }, tk);
+  }
+  const r = await api('GET', '/api/transactions', null, tk);
+  assert.deepEqual(r.body.transactions.map((t) => [t.date, t.categoryId]), [['2026-12-05', cat], ['2026-10-05', cat]]);
+  assert.equal((await api('GET', '/api/transactions', null, 'nope')).status, 401);
+});

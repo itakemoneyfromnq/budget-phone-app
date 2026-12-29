@@ -91,6 +91,13 @@ function monthTotals(db, userId, month) {
   return { income: round(income), spending: round(spending), byCat };
 }
 
+// Newest first. With no month, every purchase Pinch has.
+export function listTransactions(db, userId, month = '') {
+  return db.prepare(`SELECT id, date, name, amount, category_id AS categoryId, pending, source, channel, account_id AS accountId,
+      plaid_category AS plaidCategory FROM transactions WHERE user_id = ? AND date LIKE ? ORDER BY date DESC, created DESC`).all(userId, month + '%')
+    .map((t) => ({ ...t, pending: !!t.pending, transfer: isTransfer(t), remembers: t.amount < 0 && !!storeKey(t.name) }));
+}
+
 export function getState(db, userId, month = monthOf(today())) {
   const user = db.prepare('SELECT heads_up, alerts_on, email FROM users WHERE id = ?').get(userId);
   const cats = categories(db, userId);
@@ -110,9 +117,7 @@ export function getState(db, userId, month = monthOf(today())) {
     budget: round(categoriesOut.reduce((s, c) => s + c.budget, 0)),
     uncategorized: round(totals.byCat[''] || 0),
     categories: categoriesOut,
-    transactions: db.prepare(`SELECT id, date, name, amount, category_id AS categoryId, pending, source, channel, account_id AS accountId,
-        plaid_category AS plaidCategory FROM transactions WHERE user_id = ? AND date LIKE ? ORDER BY date DESC, created DESC`).all(userId, month + '%')
-      .map((t) => ({ ...t, pending: !!t.pending, transfer: isTransfer(t), remembers: t.amount < 0 && !!storeKey(t.name) })),
+    transactions: listTransactions(db, userId, month),
     // Stores the person has sorted before, newest first. The app suggests them while they type.
     stores: db.prepare('SELECT name, category_id AS categoryId FROM learned WHERE user_id = ? ORDER BY updated DESC LIMIT 300').all(userId),
     history,

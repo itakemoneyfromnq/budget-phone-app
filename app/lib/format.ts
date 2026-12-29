@@ -31,3 +31,6 @@ export const parseAmount = (s: string) => {
   const n = parseFloat(String(s).replace(/[^0-9.]/g, ''));
   return Number.isFinite(n) ? n : 0;
 };
+
+/** Stands for "no category yet" where a category id is expected. */
+export const UNCATEGORIZED = 'none';

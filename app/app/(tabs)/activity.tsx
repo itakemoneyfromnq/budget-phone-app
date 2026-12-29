@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Header } from '@/components/Header';
 import { Banner, Btn, Chips, Field, H2, P, Screen, Seg, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { api, Tx, Warning } from '@/lib/api';
-import { dayLabel, money, monthName, parseAmount, today } from '@/lib/format';
+import { dayLabel, money, monthName, parseAmount, today, UNCATEGORIZED } from '@/lib/format';
+
+const PAGE = 100; // rows drawn at a time, so a long history stays quick
 
 export default function ActivityScreen() {
   const t = useTheme();
@@ -15,28 +18,79 @@ export default function ActivityScreen() {
   const [picking, setPicking] = useState<Tx | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const txs = useMemo(() => {
-    const all = state?.transactions ?? [];
-    const k = q.trim().toLowerCase();
-    return k ? all.filter((x) => x.name.toLowerCase().includes(k)) : all;
-  }, [state, q]);
+  const [cat, setCat] = useState(''); // a category id, UNCATEGORIZED, or '' for everything
+  const [scope, setScope] = useState<'month' | 'all'>('month');
+  const [everything, setEverything] = useState<Tx[] | null>(null);
+  const [shown, setShown] = useState(PAGE);
+
+  // Tapping a category on the Budget tab opens this one showing only its purchases.
+  const params = useLocalSearchParams<{ category?: string; at?: string }>();
+  useEffect(() => {
+    if (!params.category) return;
+    setCat(params.category);
+    setScope('month');
+    setQ('');
+  }, [params.category, params.at]);
+  useEffect(() => { setScope('month'); }, [month]); // the arrows at the top pick one month
+  useEffect(() => { setShown(PAGE); }, [cat, q, scope, month]);
+
+  // Runs again whenever the budget reloads, so a changed category shows here too.
+  useEffect(() => {
+    if (scope !== 'all' || !state) return;
+    let stale = false;
+    api<{ transactions: Tx[] }>('GET', '/api/transactions')
+      .then((r) => { if (!stale) setEverything(r.transactions); })
+      .catch((e) => { if (!stale) { setMsg(e.message); setScope('month'); } });
+    return () => { stale = true; };
+  }, [scope, state]);
+
   const catName = (id: string | null) => state?.categories.find((c) => c.id === id)?.name;
+  const chosen = cat === UNCATEGORIZED ? 'Uncategorized' : catName(cat);
+  const loadingAll = scope === 'all' && !everything;
+
+  const txs = useMemo(() => {
+    const names = new Map(state?.categories.map((c) => [c.id, c.name]));
+    // What each line is filed under. Transfers and money in don't belong to a category.
+    const group = (x: Tx) => (x.amount > 0 || x.transfer ? '' : x.categoryId && names.has(x.categoryId) ? x.categoryId : UNCATEGORIZED);
+    const label = (id: string) => (id === UNCATEGORIZED ? 'Uncategorized' : names.get(id) ?? '');
+    const k = q.trim().toLowerCase();
+    return ((scope === 'all' ? everything : state?.transactions) ?? []).filter((x) => {
+      const g = group(x);
+      if (chosen && g !== cat) return false;
+      return !k || x.name.toLowerCase().includes(k) || label(g).toLowerCase().includes(k);
+    });
+  }, [state, everything, scope, q, cat, chosen]);
+  const purchases = txs.filter((x) => x.amount < 0 && !x.transfer);
+  const filtered = !!chosen || !!q.trim();
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Screen header={<Header title="Activity" />}>
         {msg ? <Banner tone="over">{msg}</Banner> : null}
-        <H2 right={<P soft>{state?.transactions.length ? `${state.transactions.length} this month` : ''}</P>}>Transactions</H2>
-        <TextInput value={q} onChangeText={setQ} placeholder="Search transactions" placeholderTextColor={t.soft} accessibilityLabel="Search transactions"
-          style={{ minHeight: 48, borderWidth: 1.5, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: t.ink, marginBottom: 6 }} />
-        {!state?.transactions.length ? (
+        <H2 right={<P soft>{loadingAll || !txs.length ? '' : filtered && purchases.length
+          ? `${purchases.length} ${purchases.length === 1 ? 'purchase' : 'purchases'} · ${money(purchases.reduce((a, x) => a - x.amount, 0))}`
+          : `${txs.length} ${scope === 'all' ? 'in total' : 'this month'}`}</P>}>{chosen || 'Transactions'}</H2>
+        <TextInput value={q} onChangeText={setQ} placeholder="Search a store or category" placeholderTextColor={t.soft} accessibilityLabel="Search transactions"
+          style={{ minHeight: 48, borderWidth: 1.5, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: t.ink, marginBottom: 12 }} />
+        {state ? (
+          <View style={{ gap: 12, marginBottom: 6 }}>
+            <Chips scroll value={chosen ? cat : 'everything'} onChange={(id) => setCat(id === 'everything' ? '' : id)}
+              options={[['everything', 'All'], ...state.categories.map((c) => [c.id, c.name] as [string, string]), [UNCATEGORIZED, 'Uncategorized']]} />
+            <Seg value={scope} options={[['month', monthName(month)], ['all', 'All months']]} onChange={setScope} />
+          </View>
+        ) : null}
+        {loadingAll ? <P soft style={{ marginTop: 10 }}>Loading every month…</P> : null}
+        {scope === 'month' && !filtered && !state?.transactions.length ? (
           <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 22, marginTop: 8 }}>
             <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17, textAlign: 'center' }}>Nothing in {monthName(month)} yet</Text>
             <P soft style={{ textAlign: 'center', marginTop: 6 }}>Connect your bank in the Bank tab, or tap + Add.</P>
           </View>
         ) : null}
-        {txs.map((x) => (
-          <View key={x.id} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line, gap: 4 }}>
+        {txs.slice(0, shown).map((x, i) => (
+          <Fragment key={x.id}>
+          {scope === 'all' && x.date.slice(0, 7) !== txs[i - 1]?.date.slice(0, 7)
+            ? <Text style={{ color: t.soft, fontWeight: '700', fontSize: 14, marginTop: 18 }}>{monthName(x.date.slice(0, 7))}</Text> : null}
+          <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line, gap: 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
               <Text numberOfLines={1} style={{ flex: 1, color: t.ink, fontWeight: '700', fontSize: 16 }}>{x.name}</Text>
               <Text style={{ color: x.amount > 0 ? t.green : t.ink, fontWeight: '800', fontSize: 16 }}>{x.amount > 0 ? '+' : ''}{money(x.amount)}</Text>
@@ -59,8 +113,14 @@ export default function ActivityScreen() {
               ) : null}
             </View>
           </View>
+          </Fragment>
         ))}
-        {q && !txs.length ? <P soft style={{ marginTop: 10 }}>No matches.</P> : null}
+        {txs.length > shown ? <Btn kind="ghost" title="Show more" onPress={() => setShown(shown + PAGE)} style={{ marginTop: 14 }} /> : null}
+        {filtered && !txs.length && !loadingAll ? (
+          <P soft style={{ marginTop: 10 }}>
+            {`${q.trim() ? 'No matches' : 'Nothing'}${chosen ? ` in ${chosen}` : ''}${scope === 'month' ? ` for ${monthName(month)}. Try All months.` : '.'}`}
+          </P>
+        ) : null}
       </Screen>
 
       <View style={{ position: 'absolute', right: 18, bottom: 18 }}>
