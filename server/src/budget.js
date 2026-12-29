@@ -67,7 +67,9 @@ export function isCardPurchase(tx) {
 }
 
 // Transfers between a person's own accounts are neither income nor spending.
-export const isTransfer = (plaidCategory) => /^TRANSFER_(IN|OUT)/.test(String(plaidCategory || ''));
+// Plaid sometimes labels a real purchase a transfer, so money out that the person put in a category counts.
+export const isTransfer = ({ amount, plaidCategory, categoryId }) =>
+  /^TRANSFER_(IN|OUT)/.test(String(plaidCategory || '')) && !(amount < 0 && categoryId);
 
 // Match a Plaid category ("PRIMARY:DETAILED") to one of the person's categories.
 // A category's `match` list holds Plaid detailed or primary codes; detailed wins.

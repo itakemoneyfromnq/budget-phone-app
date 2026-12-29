@@ -42,7 +42,7 @@ function monthTotals(db, userId, month) {
   let income = 0, spending = 0;
   const byCat = {};
   for (const t of txs) {
-    if (isTransfer(t.plaid_category)) continue;
+    if (isTransfer({ amount: t.amount, plaidCategory: t.plaid_category, categoryId: t.category_id })) continue;
     if (t.amount > 0) income += t.amount;
     else { spending -= t.amount; const k = t.category_id || ''; byCat[k] = (byCat[k] || 0) - t.amount; }
   }
@@ -70,7 +70,7 @@ export function getState(db, userId, month = monthOf(today())) {
     categories: categoriesOut,
     transactions: db.prepare(`SELECT id, date, name, amount, category_id AS categoryId, pending, source, channel, account_id AS accountId,
         plaid_category AS plaidCategory FROM transactions WHERE user_id = ? AND date LIKE ? ORDER BY date DESC, created DESC`).all(userId, month + '%')
-      .map((t) => ({ ...t, pending: !!t.pending, transfer: isTransfer(t.plaidCategory) })),
+      .map((t) => ({ ...t, pending: !!t.pending, transfer: isTransfer(t) })),
     history,
     goals: db.prepare('SELECT id, name, target, saved, date FROM goals WHERE user_id = ? ORDER BY COALESCE(date, \'9999\'), created').all(userId),
     accounts: db.prepare(`SELECT a.id, a.name, a.mask, a.type, a.subtype, a.balance, i.institution FROM accounts a JOIN items i ON i.id = a.item_id
@@ -189,6 +189,13 @@ export async function syncItem(db, itemId) {
   // It works, so an expired login was repaired. One that is only about to expire still needs renewing.
   if (item.login === 'expired') await setBankLogin(db, itemId, null);
 
+  // A pending purchase is replaced by a new one when it goes through. Keep the category the person picked for it.
+  const picked = new Map();
+  for (const t of r.added) {
+    if (!t.pending_transaction_id) continue;
+    const old = db.prepare('SELECT category_id, plaid_category FROM transactions WHERE id = ? AND user_id = ?').get(t.pending_transaction_id, item.user_id);
+    if (old?.category_id && old.category_id !== categorize(old.plaid_category, cats)) picked.set(t.transaction_id, old.category_id);
+  }
   for (const t of r.removed) db.prepare('DELETE FROM transactions WHERE id = ? AND user_id = ?').run(t.transaction_id, item.user_id);
 
   const upsert = db.prepare(`INSERT INTO transactions (id, user_id, item_id, account_id, date, name, amount, category_id, plaid_category, channel, pending, pending_tx_id, source, created)
@@ -204,7 +211,7 @@ export async function syncItem(db, itemId) {
   const alerts = [];
   for (const t of added) {
     const pc = [t.personal_finance_category?.primary, t.personal_finance_category?.detailed].filter(Boolean).join(':');
-    const tx = { id: t.transaction_id, amount: round(-t.amount), channel: t.payment_channel, plaidCategory: pc, date: t.date, categoryId: categorize(pc, cats) };
+    const tx = { id: t.transaction_id, amount: round(-t.amount), channel: t.payment_channel, plaidCategory: pc, date: t.date, categoryId: picked.get(t.transaction_id) || categorize(pc, cats) };
     // Spending before this purchase, so we can tell whether this one crossed the line.
     const before = monthTotals(db, item.user_id, monthOf(tx.date)).byCat[tx.categoryId || ''] || 0;
     const preexisting = db.prepare('SELECT 1 FROM transactions WHERE id = ?').get(tx.id);
