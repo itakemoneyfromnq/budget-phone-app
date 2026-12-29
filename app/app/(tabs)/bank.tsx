@@ -15,6 +15,8 @@ export default function BankScreen() {
   const { state: st, run, refresh } = useBudget();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
+  const [pushNote, setPushNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
   const [tryAmt, setTryAmt] = useState('60');
 
   const mock = st?.plaidMode === 'mock';
@@ -54,11 +56,15 @@ export default function BankScreen() {
     setBusy(false);
   };
   const enablePush = async () => {
+    setPushBusy(true); setPushNote(null);
     try {
       const why = await registerForPush();
-      setNote(why ? { tone: 'over', text: why } : { tone: 'green', text: 'Phone notifications are on.' });
+      // The server answers once it knows whether the test alert reached the phone.
       if (!why) await api('POST', '/api/test-notification');
-    } catch (e: any) { setNote({ tone: 'over', text: e.message }); }
+      setPushNote(why ? { tone: 'over', text: why } : { tone: 'green', text: 'Phone notifications are on.' });
+    } catch (e: any) {
+      setPushNote({ tone: 'over', text: e.message });
+    } finally { setPushBusy(false); }
   };
   const tryPurchase = async () => {
     const n = parseAmount(tryAmt);
@@ -118,7 +124,8 @@ export default function BankScreen() {
         <Chips value={String(st?.settings.headsUp ?? 0.9)} options={[['0', 'Off'], ['0.75', 'At 75%'], ['0.9', 'At 90%']]}
           onChange={(v) => run('PUT', '/api/settings', { headsUp: Number(v) })} />
       </View>
-      <Btn kind="dark" title="Turn on phone notifications" onPress={enablePush} style={{ marginTop: 16 }} />
+      <Btn kind="dark" title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} style={{ marginTop: 16 }} />
+      {pushNote ? <Banner tone={pushNote.tone}>{pushNote.text}</Banner> : null}
       <P soft style={{ marginTop: 8 }}>
         Phones don't let any app stop a card payment before it goes through, so alerts arrive when your bank reports the purchase: usually within minutes, sometimes a few hours.
       </P>
