@@ -2,7 +2,7 @@ import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { openDb, newId, decrypt } from './db.js';
 import { mayLinkBank, plaid, plaidMode, queueMockPurchase } from './plaid.js';
-import { notify } from './push.js';
+import { checkReceipts, notify } from './push.js';
 import { privacyPage } from './privacy.js';
 import { verifyPlaidWebhook } from './webhook.js';
 import { startLogin, verifyLogin, logout, deleteAccount } from './auth.js';
@@ -233,7 +233,11 @@ export function createApp(db = openDb()) {
   }));
 
   app.post('/api/test-notification', auth, wrap(async (req, res) => {
-    res.json(await notify(db, req.user.id, { kind: 'test', title: 'Notifications are on', body: 'You\'ll hear from us only when a card purchase goes over budget or gets close.' }));
+    const { sent, receipts = {}, error } = await notify(db, req.user.id, { kind: 'test', title: 'Notifications are on', body: 'You\'ll hear from us only when a card purchase goes over budget or gets close.' });
+    // The app shows this message, so the person knows an alert didn't reach their phone.
+    const why = error || await checkReceipts(db, receipts);
+    if (why) throw Object.assign(new Error(`The test alert didn't reach your phone. ${why}`), { status: 400 });
+    res.json({ sent });
   }));
 
   app.use((req, res) => res.status(404).json({ error: 'Not found' }));
