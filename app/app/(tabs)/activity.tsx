@@ -84,8 +84,8 @@ export default function ActivityScreen() {
         {loadingAll ? <P soft style={{ marginTop: 10 }}>Loading every month…</P> : null}
         {scope === 'month' && !filtered && !state?.transactions.length ? (
           <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 22, marginTop: 8 }}>
-            <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17, textAlign: 'center' }}>Nothing in {monthName(month)} yet</Text>
-            <P soft style={{ textAlign: 'center', marginTop: 6 }}>Connect your bank in the Bank tab, or tap + Add.</P>
+            <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17, textAlign: 'center' }}>Nothing in {monthName(month)}{state?.banks.length ? '' : ' yet'}</Text>
+            <P soft style={{ textAlign: 'center', marginTop: 6 }}>{state?.banks.length ? 'No purchases or income in this month.' : 'Connect your bank in Settings, or tap + Add.'}</P>
           </View>
         ) : null}
         {txs.slice(0, shown).map((x, i) => (
@@ -149,7 +149,7 @@ export default function ActivityScreen() {
   );
 }
 
-// Every month from the first transaction to now, newest first.
+// Every month up to now, newest first, starting in January of the year of the first transaction.
 function MonthSheet({ picked, onPick, onClose }: { picked: string; onPick: (m: string) => void; onClose: () => void }) {
   const t = useTheme();
   const [months, setMonths] = useState<string[] | null>(null);
@@ -160,7 +160,8 @@ function MonthSheet({ picked, onPick, onClose }: { picked: string; onPick: (m: s
       if (stale) return;
       const known = [today().slice(0, 7), ...r.transactions.map((x) => x.date.slice(0, 7)), ...(picked ? [picked] : [])].sort();
       const list = [known[known.length - 1]];
-      while (list[list.length - 1] > known[0]) list.push(shiftMonth(list[list.length - 1], -1));
+      const first = `${known[0].slice(0, 4)}-01`;
+      while (list[list.length - 1] > first) list.push(shiftMonth(list[list.length - 1], -1));
       setMonths(list);
     }).catch((e) => { if (!stale) setErr(e.message); });
     return () => { stale = true; };
