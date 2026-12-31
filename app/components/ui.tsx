@@ -142,7 +142,7 @@ export function Screen({ children, header, sticky, stickyTop = 0 }: { children: 
         {Platform.OS !== 'android' ? (
           <Animated.View testID="pull-spinner" pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: insets.top - 28, height: 24, alignItems: 'center', justifyContent: 'center',
             opacity: y.interpolate({ inputRange: [-50, -10], outputRange: [1, 0], extrapolate: 'clamp' }) }}>
-            <ActivityIndicator animating={pulling} hidesWhenStopped={false} color="#ffffff" accessibilityLabel="Checking for new purchases" />
+            <ActivityIndicator animating={pulling} hidesWhenStopped={false} color={t.ink} accessibilityLabel="Checking for new purchases" />
           </Animated.View>
         ) : null}
         {sticky ? (
