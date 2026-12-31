@@ -37,8 +37,8 @@ export default function BudgetScreen() {
   const header = (
     <>
       <Header>
-        <Text style={{ color: BRAND.dark, marginTop: 22, fontSize: 15 }}>Left to spend</Text>
-        <Text style={{ color: left < 0 ? BRAND.alarm : BRAND.dark, fontSize: 50, letterSpacing: -1, ...NUM }}>{money(left)}</Text>
+        <Text style={{ color: BRAND.dark, marginTop: 30, fontSize: 15 }}>Left to spend</Text>
+        <Text style={{ color: left < 0 ? BRAND.alarm : BRAND.dark, fontSize: 42, letterSpacing: -0.8, ...NUM }}>{money(left)}</Text>
         <View style={{ height: 16, backgroundColor: 'rgba(11,59,42,0.22)', marginTop: 18, marginBottom: 8 }}>
           <View style={{ width: `${st?.budget ? Math.min(100, (st.spending / st.budget) * 100) : 0}%`, height: '100%', backgroundColor: left < 0 ? BRAND.alarm : '#fff' }} />
           {cur && st?.budget ? <View style={{ position: 'absolute', left: `${(day / dim) * 100}%`, marginLeft: -3, top: -4, bottom: -4, width: 3, backgroundColor: BRAND.dark }} /> : null}
