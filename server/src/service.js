@@ -385,7 +385,7 @@ function sayIfBehind(db, itemId) {
   throw Object.assign(new Error(`Nothing new yet. ${institution} last shared purchases about ${ago} ago, so newer ones aren't here yet. Pinch keeps checking.`), { status: 409, code: 'BANK_BEHIND' });
 }
 
-// The Refresh button.
+// Pulling a page down in the app.
 export async function syncUser(db, userId) {
   const items = db.prepare('SELECT id FROM items WHERE user_id = ?').all(userId);
   const out = [];

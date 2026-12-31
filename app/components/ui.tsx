@@ -119,7 +119,12 @@ export function Notice({ icon, title, detail, alarm, onPress }: { icon: keyof ty
  *  the box's top scrolls away first, so only the part below it stays. */
 export function Screen({ children, header, sticky, stickyTop = 0 }: { children: ReactNode; header?: ReactNode; sticky?: ReactNode; stickyTop?: number }) {
   const t = useTheme();
-  const { loading, refresh, error, state } = useBudget();
+  const { checkBanks, bankNote, error, state } = useBudget();
+  const [pulling, setPulling] = useState(false);
+  const pull = async () => {
+    setPulling(true);
+    try { await checkBanks(); } finally { setPulling(false); }
+  };
   const insets = useSafeAreaInsets();
   const [y] = useState(() => new Animated.Value(0));
   const stop = HEADER + stickyTop;
@@ -130,7 +135,7 @@ export function Screen({ children, header, sticky, stickyTop = 0 }: { children: 
         scrollEventThrottle={16}
         style={{ flex: 1, backgroundColor: t.bg }}
         contentContainerStyle={{ paddingBottom: 40 }}
-        refreshControl={<RefreshControl refreshing={loading && !!state} onRefresh={refresh} tintColor={BRAND.dark} />}>
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={pull} tintColor={BRAND.dark} />}>
         {header}
         {sticky ? (
           <Animated.View style={{ zIndex: 1, marginTop: -OVERLAP, marginHorizontal: GUTTER, marginBottom: 12,
@@ -139,7 +144,8 @@ export function Screen({ children, header, sticky, stickyTop = 0 }: { children: 
           </Animated.View>
         ) : null}
         <View style={{ paddingHorizontal: GUTTER, marginTop: sticky ? 0 : -OVERLAP }}>
-          {error ? <View style={{ marginTop: -14, marginBottom: 12 }}><Banner tone="over">{error}</Banner></View> : null}
+          {error ? <View style={{ marginTop: -14, marginBottom: 12 }}><Banner tone="over">{error}</Banner></View>
+            : bankNote ? <View style={{ marginTop: -14, marginBottom: 12 }}><Banner tone="green">{bankNote}</Banner></View> : null}
           {!state && !error ? <ActivityIndicator style={{ marginTop: 40 + OVERLAP }} /> : null}
           {state ? children : null}
         </View>
