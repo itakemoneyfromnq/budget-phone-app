@@ -12,7 +12,7 @@ export function Greeting() {
   const name = state?.account.firstName;
   return (
     <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
-      style={{ color: '#000', fontSize: 28, fontWeight: '700', letterSpacing: -0.3, marginBottom: 14 }}>
+      style={{ color: '#000', fontSize: 22, fontWeight: '600', letterSpacing: -0.2, marginBottom: 12 }}>
       {greeting(new Date().getHours())}{name ? `, ${name}` : ''}
     </Text>
   );
