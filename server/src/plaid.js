@@ -72,6 +72,18 @@ const real = {
       if (!r.has_more) return out;
     }
   },
+  // Asks Plaid to check the bank now. Plaid only does so one to four times a day by itself.
+  // On a paid Plaid plan every call costs money: set PLAID_REFRESH=off to stop them.
+  async refresh(accessToken) {
+    if (process.env.PLAID_REFRESH === 'off') return false;
+    await call('/transactions/refresh', { access_token: accessToken });
+    return true;
+  },
+  // When Plaid last managed to read purchases from the bank, in milliseconds, or null if it doesn't say.
+  async lastUpdate(accessToken) {
+    const r = await call('/item/get', { access_token: accessToken });
+    return Date.parse(r.status?.transactions?.last_successful_update ?? '') || null;
+  },
   async accounts(accessToken) {
     return (await call('/accounts/get', { access_token: accessToken })).accounts;
   },
@@ -146,6 +158,8 @@ const mock = {
     mockQueues.set(accessToken, []);
     return { added, modified: [], removed: [], cursor: String(Number(cursor || 0) + 1), status: 'HISTORICAL_UPDATE_COMPLETE' };
   },
+  async refresh() { return false; },
+  async lastUpdate() { return Date.now(); },
   async accounts() { return MOCK_ACCOUNTS; },
   async remove(accessToken) { mockQueues.delete(accessToken); },
   async webhookKey() { return null; },

@@ -95,6 +95,9 @@ export default function BankScreen() {
               <Text style={{ color: t.soft, fontSize: 15, ...NUM_SOFT }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
             </View>
           ))}
+          {b.bankUpdated ? (
+            <P soft>Last heard from this bank {new Date(b.bankUpdated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. Newer purchases may still be on their way.</P>
+          ) : null}
           {b.login ? (
             <>
               <Banner tone="over">{b.login === 'expired'

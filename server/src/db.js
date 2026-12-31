@@ -63,6 +63,11 @@ export function openDb(file = process.env.DB_FILE || 'budget.db') {
   if (!db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'login')) {
     db.exec('ALTER TABLE items ADD COLUMN login TEXT');
   }
+  // checked: when Pinch last asked Plaid for new purchases. refreshed: when it last had Plaid ask the bank.
+  // bank_updated: when Plaid last managed to read from the bank. All in milliseconds.
+  if (!db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'checked')) {
+    db.exec('ALTER TABLE items ADD COLUMN checked INTEGER NOT NULL DEFAULT 0; ALTER TABLE items ADD COLUMN refreshed INTEGER NOT NULL DEFAULT 0; ALTER TABLE items ADD COLUMN bank_updated INTEGER');
+  }
   // Which phone asked for a sign-in code: only that phone can use it.
   if (!db.prepare('PRAGMA table_info(login_codes)').all().some((c) => c.name === 'requester')) {
     db.exec("ALTER TABLE login_codes ADD COLUMN requester TEXT NOT NULL DEFAULT ''");

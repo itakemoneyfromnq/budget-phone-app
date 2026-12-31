@@ -148,7 +148,7 @@ export function getState(db, userId, month = monthOf(today())) {
     goals: db.prepare('SELECT id, name, target, saved, date FROM goals WHERE user_id = ? ORDER BY COALESCE(date, \'9999\'), created').all(userId),
     accounts: db.prepare(`SELECT a.id, a.name, a.mask, a.type, a.subtype, a.balance, i.institution FROM accounts a JOIN items i ON i.id = a.item_id
         WHERE a.user_id = ? ORDER BY i.created, a.name`).all(userId),
-    banks: db.prepare('SELECT id, institution, created, login FROM items WHERE user_id = ? ORDER BY created').all(userId),
+    banks: db.prepare('SELECT id, institution, created, login, bank_updated AS bankUpdated FROM items WHERE user_id = ? ORDER BY created').all(userId),
     notifications: db.prepare('SELECT id, kind, title, body, created FROM notifications WHERE user_id = ? ORDER BY created DESC LIMIT 30').all(userId),
     settings: { headsUp: user.heads_up, alertsOn: !!user.alerts_on },
     account: { email: user.email || null, firstName: user.first_name || null, lastName: user.last_name || null, askName: needsName(user) },
@@ -262,9 +262,20 @@ export async function finishReconnect(db, userId, itemId) {
 
 const daysAgo = (date) => (Date.parse(today()) - Date.parse(date)) / 86400000;
 
-export async function syncItem(db, itemId) {
+// One check at a time per bank: two at once would start from the same place and could alert twice.
+const syncing = new Map(); // itemId -> the last check in line
+export function syncItem(db, itemId) {
+  const next = (syncing.get(itemId) || Promise.resolve()).catch(() => {}).then(() => syncNow(db, itemId));
+  syncing.set(itemId, next);
+  const done = () => { if (syncing.get(itemId) === next) syncing.delete(itemId); };
+  next.then(done, done);
+  return next;
+}
+
+async function syncNow(db, itemId) {
   const item = db.prepare('SELECT * FROM items WHERE id = ?').get(itemId);
   if (!item) return { added: 0 };
+  db.prepare('UPDATE items SET checked = ? WHERE id = ?').run(Date.now(), itemId);
   const accessToken = decrypt(item.access_token);
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(item.user_id);
   const cats = categories(db, item.user_id);
@@ -337,14 +348,82 @@ export async function syncItem(db, itemId) {
   return { added: added.length, removed: r.removed.length, alerts };
 }
 
+const MINUTE = 60_000;
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms).unref(); });
+
+// Has Plaid ask the bank for new purchases, unless it did within the last `minutes`. True if it asked.
+// Not every bank supports it, and Plaid's own schedule still runs, so a failure is only logged.
+async function askBank(db, itemId, minutes) {
+  const item = db.prepare('SELECT access_token, refreshed FROM items WHERE id = ?').get(itemId);
+  if (!item || item.refreshed > Date.now() - minutes * MINUTE) return false;
+  db.prepare('UPDATE items SET refreshed = ? WHERE id = ?').run(Date.now(), itemId);
+  try {
+    return await plaid.refresh(decrypt(item.access_token));
+  } catch (e) {
+    console.error('Bank refresh failed:', e.code || e.message);
+    return false;
+  }
+}
+
+async function noteBankUpdate(db, itemId) {
+  const item = db.prepare('SELECT access_token FROM items WHERE id = ?').get(itemId);
+  if (!item) return;
+  try {
+    const at = await plaid.lastUpdate(decrypt(item.access_token));
+    if (at) db.prepare('UPDATE items SET bank_updated = ? WHERE id = ?').run(at, itemId);
+  } catch (e) {
+    console.error('Bank status failed:', e.code || e.message);
+  }
+}
+
+// "Up to date" would be wrong when Plaid itself hasn't heard from the bank for a while. The app shows this message.
+function sayIfBehind(db, itemId) {
+  const { institution, bank_updated: at } = db.prepare('SELECT institution, bank_updated FROM items WHERE id = ?').get(itemId) || {};
+  const hours = Math.floor((Date.now() - at) / (60 * MINUTE));
+  if (!at || hours < 6) return;
+  const ago = hours < 48 ? `${hours} hours` : `${Math.floor(hours / 24)} days`;
+  throw Object.assign(new Error(`Nothing new yet. ${institution} last shared purchases about ${ago} ago, so newer ones aren't here yet. Pinch keeps checking.`), { status: 409, code: 'BANK_BEHIND' });
+}
+
+// The Refresh button.
 export async function syncUser(db, userId) {
   const items = db.prepare('SELECT id FROM items WHERE user_id = ?').all(userId);
   const out = [];
   let failed;
   // One bank's trouble shouldn't keep the others from updating.
   for (const i of items) {
-    try { out.push(await syncItem(db, i.id)); } catch (e) { failed ??= e; }
+    try {
+      const asked = await Promise.race([askBank(db, i.id, 5), wait(10_000)]);
+      let r = await syncItem(db, i.id);
+      // Purchases the bank just handed over can take a few seconds to come through.
+      if (asked && !r.added) { await wait(5000); r = await syncItem(db, i.id); }
+      await noteBankUpdate(db, i.id);
+      if (!r.added) sayIfBehind(db, i.id);
+      out.push(r);
+    } catch (e) { failed ??= e; }
   }
   if (failed) throw failed;
   return out;
+}
+
+// Opening the app: picks up purchases even if Plaid's notice about them never arrived. Never throws.
+export async function syncOnOpen(db, userId) {
+  const due = db.prepare('SELECT id FROM items WHERE user_id = ? AND checked < ?').all(userId, Date.now() - 2 * MINUTE);
+  await Promise.all(due.map(async ({ id }) => {
+    try {
+      await syncItem(db, id);
+      // This part can be slow, so the app doesn't wait for it. Plaid sends a notice when it finds something.
+      askBank(db, id, 60).then(async (asked) => {
+        if (asked) { await wait(20_000); await syncItem(db, id); }
+        await noteBankUpdate(db, id);
+      }).catch((e) => console.error('Follow-up check failed:', e.message));
+    } catch (e) { console.error('Check on opening failed:', e.code || e.message); }
+  }));
+}
+
+// Runs on a timer, for alerts and purchases whose notice from Plaid was lost while nobody had the app open.
+export async function syncOverdue(db, hours = 3) {
+  for (const { id } of db.prepare('SELECT id FROM items WHERE checked < ?').all(Date.now() - hours * 60 * MINUTE)) {
+    try { await syncItem(db, id); await noteBankUpdate(db, id); } catch (e) { console.error('Timed check failed:', e.code || e.message); }
+  }
 }
