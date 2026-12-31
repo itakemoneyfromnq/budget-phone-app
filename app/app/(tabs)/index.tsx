@@ -35,12 +35,13 @@ export default function BudgetScreen() {
   const needsLogin = st?.banks.find((b) => b.login === 'expired') ?? st?.banks.find((b) => b.login);
   const openBank = () => router.navigate('/bank');
 
+  // The thin outline keeps it apart from the boxes that slide under it.
   const summary = st ? (
-    <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, paddingVertical: 18 }}>
-      <Text style={{ color: t.soft, fontSize: 15 }}>{left < 0 ? 'Over budget by' : 'Left to spend'}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: left < 0 ? t.over : t.ink, fontSize: 34, letterSpacing: -0.5, marginTop: 2, marginBottom: 14, ...NUM }}>{money(Math.abs(left))}</Text>
+    <View style={{ backgroundColor: t.card, borderRadius: RADIUS, borderWidth: 1, borderColor: t.line, paddingHorizontal: 15, paddingVertical: 10 }}>
+      <Text style={{ color: t.soft, fontSize: 13 }}>{left < 0 ? 'Over budget by' : 'Left to spend'}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: left < 0 ? t.over : t.ink, fontSize: 26, letterSpacing: -0.4, marginBottom: 7, ...NUM }}>{money(Math.abs(left))}</Text>
       <Bar value={st.spending} max={st.budget} over={left < 0} height={4} />
-      {status ? <Text style={{ color: t.soft, fontSize: 14, marginTop: 10 }}>{status}</Text> : null}
+      {status ? <Text style={{ color: t.soft, fontSize: 13, marginTop: 7 }}>{status}</Text> : null}
     </View>
   ) : null;
 

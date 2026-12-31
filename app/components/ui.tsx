@@ -125,10 +125,8 @@ export function Screen({ children, header, sticky }: { children: ReactNode; head
         refreshControl={<RefreshControl refreshing={loading && !!state} onRefresh={refresh} tintColor={BRAND.dark} />}>
         {header}
         {sticky ? (
-          <Animated.View style={{ zIndex: 1, marginTop: -OVERLAP, paddingHorizontal: GUTTER, paddingBottom: 12,
+          <Animated.View style={{ zIndex: 1, marginTop: -OVERLAP, marginHorizontal: GUTTER, marginBottom: 12,
             transform: [{ translateY: y.interpolate({ inputRange: [0, HEADER, HEADER + 1], outputRange: [0, 0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' }) }] }}>
-            {/* The page's colour under the box's bottom corners and in the gap below it, so nothing shows through. */}
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 12 + RADIUS, backgroundColor: t.bg }} />
             {sticky}
           </Animated.View>
         ) : null}
