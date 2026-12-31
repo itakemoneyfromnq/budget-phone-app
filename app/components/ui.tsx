@@ -135,8 +135,16 @@ export function Screen({ children, header, sticky, stickyTop = 0 }: { children: 
         scrollEventThrottle={16}
         style={{ flex: 1, backgroundColor: t.bg }}
         contentContainerStyle={{ paddingBottom: 40 }}
-        refreshControl={<RefreshControl refreshing={pulling} onRefresh={pull} tintColor={BRAND.dark} />}>
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={pull} tintColor="transparent" />}>
         {header}
+        {/* The iPhone's own spinner sits behind the header's green, so this one shows instead. The strip behind the
+            clock covers it until the page is pulled down. Android draws its own spinner in front of the page. */}
+        {Platform.OS !== 'android' ? (
+          <Animated.View testID="pull-spinner" pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: insets.top - 28, height: 24, alignItems: 'center', justifyContent: 'center',
+            opacity: y.interpolate({ inputRange: [-50, -10], outputRange: [1, 0], extrapolate: 'clamp' }) }}>
+            <ActivityIndicator animating={pulling} hidesWhenStopped={false} color={BRAND.dark} accessibilityLabel="Checking for new purchases" />
+          </Animated.View>
+        ) : null}
         {sticky ? (
           <Animated.View style={{ zIndex: 1, marginTop: -OVERLAP, marginHorizontal: GUTTER, marginBottom: 12,
             transform: [{ translateY: y.interpolate({ inputRange: [0, stop, stop + 1], outputRange: [0, 0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' }) }] }}>
