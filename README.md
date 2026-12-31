@@ -13,7 +13,7 @@ server/   The server that talks to banks through Plaid and sends notifications (
 
 - **Bank connection.** People sign in to their bank through Plaid. Purchases and income arrive on their own and are sorted into categories.
 - **Reconnecting a bank.** When a bank asks for a new sign-in, the app says so and shows a Reconnect button. History stays.
-- **Purchases by category.** Tap a category on the Budget tab, or search or tap its name in Activity. Switch to All months to see its whole history.
+- **Purchases by category.** Tap a category on the Budget tab, or search or tap its name in Activity. Tap the month in Activity to pick another, or switch to All months to see the whole history.
 - **Transfers** are not counted as spending. If the bank labels a real purchase a transfer, tap it in Activity and pick a category, and it counts.
 - **Learning.** When someone picks a category for a purchase, Pinch remembers it for that store and sorts the next ones the same way (and that store's other purchases from the same month on, except ones they sorted themselves). The latest pick wins. Typing a store's name in + Add suggests it with its category. Names that aren't a store, such as e-transfers and withdrawals, are never remembered. It all happens on the server; nothing goes to an outside AI service. See `storeKey` in `server/src/budget.js` and `pickCategory` in `server/src/service.js`.
 - **Budgets.** A monthly amount per category, "left to spend" for the month, and an on-pace marker. Changing a budget applies from that month onward.
