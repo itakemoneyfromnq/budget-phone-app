@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Linking, Platform, Switch, Text, View } from 'react-native';
-import { Header } from '@/components/Header';
 import { AccountSection } from '@/components/AccountSection';
-import { Banner, Btn, Chips, Field, H2, P, Screen } from '@/components/ui';
+import { Banner, Btn, Chips, Field, Group, H2, Header, P, Screen } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { BRAND, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { api, API_URL } from '@/lib/api';
 import { openPlaidLink } from '@/lib/plaid';
 import { registerForPush } from '@/lib/push';
@@ -78,19 +77,19 @@ export default function BankScreen() {
   };
 
   return (
-    <Screen header={<Header title="Settings" months={false}><Text style={{ color: '#fff', opacity: 0.9, marginTop: 8, fontSize: 15 }}>Your account, your bank and your alerts.</Text></Header>}>
+    <Screen header={<Header title="Settings" months={false} />}>
       <AccountSection />
       {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
-      {mock ? <Banner>Test mode: the server is using a pretend bank with sample transactions. Add Plaid keys to the server to connect real banks.</Banner> : null}
+      {mock ? <Banner tone="green">Test mode: the server is using a pretend bank with sample transactions. Add Plaid keys to the server to connect real banks.</Banner> : null}
 
       <H2>Connected banks</H2>
       {st?.banks.length ? st.banks.map((b) => (
-        <View key={b.id} style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, marginBottom: 10, gap: 8 }}>
-          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{b.institution}</Text>
+        <View key={b.id} style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, marginBottom: 12, gap: 10 }}>
+          <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16 }}>{b.institution}</Text>
           {st.accounts.filter((a) => a.institution === b.institution).map((a) => (
             <View key={a.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: t.ink }}>{a.name} ••{a.mask}</Text>
-              <Text style={{ color: t.soft }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
+              <Text style={{ color: t.ink, fontSize: 15 }}>{a.name} ••{a.mask}</Text>
+              <Text style={{ color: t.soft, fontSize: 15, ...NUM_SOFT }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
             </View>
           ))}
           {b.login ? (
@@ -111,20 +110,22 @@ export default function BankScreen() {
       <P soft style={{ marginTop: 8 }}>We use Plaid to connect securely. We can see balances and transactions, never your bank password, and we can't move money.</P>
 
       <H2>Phone alerts</H2>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <Group>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 14 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Over-budget alerts</Text>
+          <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16 }}>Over-budget alerts</Text>
           <P soft>A notification only when a card purchase puts a category over its budget.</P>
         </View>
-        <Switch value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} accessibilityLabel="Over-budget alerts" />
+        <Switch trackColor={{ true: BRAND.bright, false: t.track }} value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} accessibilityLabel="Over-budget alerts" />
       </View>
-      <View style={{ gap: 8, marginTop: 16 }}>
-        <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Early heads-up</Text>
+      <View style={{ gap: 8, paddingVertical: 14 }}>
+        <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16 }}>Early heads-up</Text>
         <P soft>Get warned before you go over, when a category is nearly used up.</P>
         <Chips value={String(st?.settings.headsUp ?? 0.9)} options={[['0', 'Off'], ['0.75', 'At 75%'], ['0.9', 'At 90%']]}
           onChange={(v) => run('PUT', '/api/settings', { headsUp: Number(v) })} />
       </View>
-      <Btn kind="dark" title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} style={{ marginTop: 16 }} />
+      </Group>
+      <Btn title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} style={{ marginTop: 12 }} />
       {pushNote ? <Banner tone={pushNote.tone}>{pushNote.text}</Banner> : null}
       <P soft style={{ marginTop: 8 }}>
         Phones don't let any app stop a card payment before it goes through, so alerts arrive when your bank reports the purchase: usually within minutes, sometimes a few hours.
@@ -142,13 +143,13 @@ export default function BankScreen() {
       ) : null}
 
       <H2>Recent alerts</H2>
-      {st?.notifications.length ? st.notifications.map((n) => (
-        <View key={n.id} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
-          <Text style={{ color: n.kind.startsWith('over') ? t.over : t.ink, fontWeight: '700' }}>{n.title}</Text>
+      {st?.notifications.length ? <Group>{st.notifications.map((n) => (
+        <View key={n.id} style={{ paddingVertical: 14, gap: 2 }}>
+          <Text style={{ color: n.kind.startsWith('over') ? t.over : t.ink, fontWeight: '600', fontSize: 16 }}>{n.title}</Text>
           <P>{n.body}</P>
           <P soft>{new Date(n.created).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</P>
         </View>
-      )) : <P soft>No alerts yet. That's a good thing.</P>}
+      ))}</Group> : <P soft>No alerts yet. That's a good thing.</P>}
 
       <Btn kind="ghost" title="Privacy policy" onPress={() => Linking.openURL(`${API_URL}/privacy`)} style={{ marginTop: 24 }} />
     </Screen>

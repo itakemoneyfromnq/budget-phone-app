@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Banner, Btn, Field, H2, P, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { RADIUS, useTheme } from '@/lib/theme';
 import { deleteAccount, finishSignIn, signOut, signOutOthers, startSignIn } from '@/lib/api';
 
 // Account part of the Settings tab: sign in with an emailed code, sign out, delete the account.
@@ -24,9 +24,9 @@ export function AccountSection() {
         </View>
       ) : null}
       {email ? (
-        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
+        <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
           <P soft>Signed in as</P>
-          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{email}</Text>
+          <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16 }}>{email}</Text>
           <P soft>Your budget is saved to this email. Sign in with it on any phone to see the same numbers.</P>
           <Btn kind="ghost" title="Sign out" onPress={async () => { await signOut(); await refresh(); setNote({ tone: 'green', text: 'Signed out. Sign in again to get your budget back.' }); }} />
           <Btn kind="ghost" title="Sign out my other phones" onPress={async () => {
@@ -47,8 +47,8 @@ export function AccountSection() {
           ) : <Btn kind="danger" title="Delete account" onPress={() => setConfirmDelete(true)} />}
         </View>
       ) : (
-        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
-          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Keep your budget safe</Text>
+        <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
+          <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16 }}>Keep your budget safe</Text>
           <P soft>Sign in with your email so you don't lose anything if you change phones. What you've set up so far stays.</P>
           <Btn title="Sign in with email" onPress={() => setOpen(true)} />
         </View>

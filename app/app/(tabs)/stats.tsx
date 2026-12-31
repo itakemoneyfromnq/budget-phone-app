@@ -1,8 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
-import { Header } from '@/components/Header';
-import { H2, P, Screen } from '@/components/ui';
+import { H2, Header, P, Screen } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { PALETTE, useTheme } from '@/lib/theme';
+import { BRAND, NUM, NUM_SOFT, PALETTE, RADIUS, useTheme } from '@/lib/theme';
 import { daysIn, money, monthName, monthShort, short } from '@/lib/format';
 
 export default function StatsScreen() {
@@ -52,41 +51,40 @@ export default function StatsScreen() {
   const onBudget = done.filter((x) => x.budget && x.spending <= x.budget).length;
   const lowest = done.length ? done.reduce((a, x) => (x.spending < a.spending ? x : a)) : null;
 
-  const tile = { backgroundColor: t.card, borderRadius: 12, padding: 14 };
+  const tile = { backgroundColor: t.card, borderRadius: RADIUS, padding: 16 };
   return (
     <Screen header={<Header title="Stats" />}>
       <H2 right={<P soft>{st.spending ? `${money(st.spending, 0)} spent` : ''}</P>}>Where it went</H2>
       {!shares.length ? <P soft>Nothing spent in {monthName(month)} yet.</P> : (
-        <>
-          <View style={{ flexDirection: 'row', height: 28, borderRadius: 8, overflow: 'hidden', backgroundColor: t.card, marginBottom: 6 }}>
+        <View style={[tile, { paddingBottom: 6 }]}>
+          <View style={{ flexDirection: 'row', height: 20, borderRadius: 10, overflow: 'hidden', backgroundColor: t.track, marginBottom: 8 }}>
             {shares.map((x) => <View key={x.id} style={{ width: `${(x.v / st.spending) * 100}%`, backgroundColor: color[x.id] || '#9aa39e' }} />)}
           </View>
-          {shares.map((x) => (
-            <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: t.line }}>
-              <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: color[x.id] || '#9aa39e' }} />
+          {shares.map((x, i) => (
+            <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color[x.id] || '#9aa39e' }} />
               <Text style={{ flex: 1, color: t.ink, fontSize: 15 }}>{x.name}</Text>
-              <Text style={{ color: t.ink, fontWeight: '800' }}>{money(x.v, 0)}</Text>
-              <Text style={{ color: t.soft, width: 40, textAlign: 'right' }}>{Math.round((x.v / st.spending) * 100)}%</Text>
+              <Text style={{ color: t.ink, fontSize: 15, ...NUM }}>{money(x.v, 0)}</Text>
+              <Text style={{ color: t.soft, width: 40, textAlign: 'right', fontSize: 14, ...NUM_SOFT }}>{Math.round((x.v / st.spending) * 100)}%</Text>
             </View>
           ))}
-        </>
+        </View>
       )}
 
       <H2 right={<P soft>Last 6 months</P>}>Income and spending</H2>
-      <View style={{ height: 190, flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderBottomWidth: 1.5, borderBottomColor: t.line }}>
+      <View style={tile}>
+      <View style={{ height: 190, flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderBottomWidth: 1, borderBottomColor: t.line }}>
         {st.budget ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: `${(st.budget / max) * 100}%`, borderTopWidth: 2, borderStyle: 'dashed', borderColor: t.soft }}>
-            <Text style={{ position: 'absolute', right: 0, top: -20, fontSize: 12, color: t.soft, backgroundColor: t.bg, paddingLeft: 4 }}>{money(st.budget, 0)} budget</Text>
-          </View>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: `${(st.budget / max) * 100}%`, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: t.soft }} />
         ) : null}
         {h.map((x) => (
           <Pressable key={x.month} accessibilityRole="button" accessibilityLabel={`${monthName(x.month)}: ${money(x.income, 0)} income, ${money(x.spending, 0)} spent`}
             onPress={() => setMonth(x.month)} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
-            <Text style={{ fontSize: 11, fontWeight: '700', color: t.ink, marginBottom: 3 }}>{x.spending ? short(x.spending) : ''}</Text>
+            <Text style={{ fontSize: 11, ...NUM, color: t.ink, marginBottom: 3 }}>{x.spending ? short(x.spending) : ''}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, width: '100%', maxWidth: 52, height: '85%',
-              borderWidth: x.month === month ? 2.5 : 0, borderColor: t.ink, borderBottomWidth: 0, borderTopLeftRadius: 6, borderTopRightRadius: 6, padding: x.month === month ? 2 : 0 }}>
-              <View style={{ flex: 1, height: `${(x.income / max) * 100}%`, backgroundColor: t.green, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
-              <View style={{ flex: 1, height: `${(x.spending / max) * 100}%`, backgroundColor: x.budget && x.spending > x.budget ? t.over : t.ink, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
+              borderWidth: x.month === month ? 1.5 : 0, borderColor: t.soft, borderBottomWidth: 0, borderTopLeftRadius: 6, borderTopRightRadius: 6, padding: x.month === month ? 2 : 0 }}>
+              <View style={{ flex: 1, height: `${(x.income / max) * 100}%`, backgroundColor: BRAND.bright, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+              <View style={{ flex: 1, height: `${(x.spending / max) * 100}%`, backgroundColor: x.budget && x.spending > x.budget ? t.over : t.ink, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
             </View>
           </Pressable>
         ))}
@@ -103,33 +101,41 @@ export default function StatsScreen() {
         })}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
-        {[['Income', t.green], ['Spending', t.ink], ['Over budget', t.over]].map(([l, c]) => (
+        {[['Income', BRAND.bright], ['Spending', t.ink], ['Over budget', t.over]].map(([l, c]) => (
           <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: c }} /><Text style={{ color: t.soft, fontSize: 13 }}>{l}</Text>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c }} /><Text style={{ color: t.soft, fontSize: 13 }}>{l}</Text>
           </View>
         ))}
+        {st.budget ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 14, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: t.soft }} /><Text style={{ color: t.soft, fontSize: 13 }}>{money(st.budget, 0)} budget</Text>
+          </View>
+        ) : null}
+      </View>
       </View>
 
-      <View style={[tile, { marginTop: 18 }]}>
+      <View style={[tile, { marginTop: 12 }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Text style={{ color: t.ink }}>Savings rate, {monthName(month).split(' ')[0]}</Text>
-          <Text style={{ color: t.ink, fontSize: 24, fontWeight: '800' }}>{rate == null ? '–' : `${Math.round(rate)}%`}</Text>
+          <Text style={{ color: t.ink, fontSize: 16, fontWeight: '600' }}>Savings rate, {monthName(month).split(' ')[0]}</Text>
+          <Text style={{ color: t.ink, fontSize: 22, ...NUM }}>{rate == null ? '–' : `${Math.round(rate)}%`}</Text>
         </View>
-        <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', marginTop: 12, marginBottom: 6 }}>
-          <View style={{ flex: 20, backgroundColor: t.over }} /><View style={{ flex: 20, backgroundColor: t.amber }} /><View style={{ flex: 60, backgroundColor: t.green }} />
+        <View style={{ marginTop: 16, marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden' }}>
+            <View style={{ flex: 20, backgroundColor: t.over }} /><View style={{ flex: 20, backgroundColor: t.amber }} /><View style={{ flex: 60, backgroundColor: BRAND.bright }} />
+          </View>
+          {rate != null ? <View style={{ position: 'absolute', left: `${pos}%`, marginLeft: -3, top: -5, width: 6, height: 16, borderRadius: 3, backgroundColor: t.ink, borderWidth: 1, borderColor: t.card }} /> : null}
         </View>
-        {rate != null ? <View style={{ position: 'absolute', left: 14, right: 14, top: 44 }}><View style={{ position: 'absolute', left: `${pos}%`, marginLeft: -4, width: 8, height: 24, borderRadius: 4, backgroundColor: t.ink, borderWidth: 2, borderColor: t.card }} /></View> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {['0%', '10%', '20%', '30%', '40%', '50%+'].map((l) => <Text key={l} style={{ fontSize: 12, color: t.soft }}>{l}</Text>)}
         </View>
         <P soft style={{ marginTop: 8 }}>{rateNote}</P>
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
         {stats.map(([a, b, c]) => (
-          <View key={a} style={[tile, { width: '48.5%', flexGrow: 1 }]}>
+          <View key={a} style={[tile, { width: '46%', flexGrow: 1, gap: 2 }]}>
             <Text style={{ color: t.soft, fontSize: 13 }}>{a}</Text>
-            <Text style={{ color: t.ink, fontSize: 20, fontWeight: '800' }} numberOfLines={1}>{b}</Text>
+            <Text style={{ color: t.ink, fontSize: 18, ...NUM }} numberOfLines={1}>{b}</Text>
             <Text style={{ color: t.soft, fontSize: 13 }} numberOfLines={1}>{c}</Text>
           </View>
         ))}
@@ -138,9 +144,9 @@ export default function StatsScreen() {
       <H2>Six-month view</H2>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[['Average month', done.length ? money(avg, 0) : '–'], ['Months on budget', done.length ? `${onBudget} of ${done.length}` : '–'], ['Lowest month', lowest ? monthShort(lowest.month) : '–']].map(([a, b]) => (
-          <View key={a} style={[tile, { flex: 1 }]}>
+          <View key={a} style={[tile, { flex: 1, padding: 12, justifyContent: 'space-between', gap: 4 }]}>
             <Text style={{ color: t.soft, fontSize: 13 }}>{a}</Text>
-            <Text style={{ color: t.ink, fontSize: 18, fontWeight: '800' }}>{b}</Text>
+            <Text style={{ color: t.ink, fontSize: 16, ...NUM }}>{b}</Text>
           </View>
         ))}
       </View>

@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { router, useIsFocused } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { Banner, Bar, Btn, categoryIcon, Field, Group, H2, Header, Icon, Line, LinkBtn, Notice, OVERLAP, Screen, Sheet, s } from '@/components/budgetUi';
+import { router } from 'expo-router';
+import { Banner, Bar, Btn, categoryIcon, Field, Group, H2, Header, Icon, Line, LinkBtn, Notice, OVERLAP, Screen, Sheet, s } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { GUTTER, NUM, NUM_SOFT, RADIUS, useBudgetTheme as useTheme } from '@/lib/budgetTheme';
+import { GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { daysIn, money, monthName, parseAmount, UNCATEGORIZED } from '@/lib/format';
 
 // `at` makes every tap count as new, so tapping the same category again still opens it.
@@ -14,7 +13,6 @@ export default function BudgetScreen() {
   const t = useTheme();
   const { state, month, run } = useBudget();
   const [editing, setEditing] = useState(false);
-  const focused = useIsFocused();
 
   const st = state;
   const left = st ? st.budget - st.spending : 0;
@@ -37,7 +35,7 @@ export default function BudgetScreen() {
 
   const header = (
     <>
-      <Header />
+      <Header title="Budget" overlap />
       {st ? (
         <Group style={{ marginTop: -OVERLAP, marginHorizontal: GUTTER }}>
           <View style={{ paddingTop: 18, paddingBottom: 18 }}>
@@ -66,7 +64,6 @@ export default function BudgetScreen() {
 
   return (
     <Screen header={header}>
-      {focused ? <StatusBar style="dark" /> : null}
       {notices.length ? <Group style={{ marginTop: 12 }}>{notices}</Group> : null}
 
       <H2 right={<LinkBtn title="Edit budgets" onPress={() => setEditing(true)} />}>Categories</H2>
