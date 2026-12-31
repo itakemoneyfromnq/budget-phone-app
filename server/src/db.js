@@ -55,6 +55,10 @@ export function openDb(file = process.env.DB_FILE || 'budget.db') {
   if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'email')) {
     db.exec('ALTER TABLE users ADD COLUMN email TEXT');
   }
+  // What to call the person. name_asked: they were asked once, so the app doesn't ask again even if they said not now.
+  if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'first_name')) {
+    db.exec('ALTER TABLE users ADD COLUMN first_name TEXT; ALTER TABLE users ADD COLUMN last_name TEXT; ALTER TABLE users ADD COLUMN name_asked INTEGER NOT NULL DEFAULT 0');
+  }
   // Whether the bank wants the person to sign in again: 'expired', 'expiring' (still works for now) or null.
   if (!db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'login')) {
     db.exec('ALTER TABLE items ADD COLUMN login TEXT');

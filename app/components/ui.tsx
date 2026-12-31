@@ -44,8 +44,8 @@ export function Icon({ name, color, size = 22 }: { name: keyof typeof ICONS | Ic
 }
 
 // The green band at the top: `top` or the page's name on the left, the month on the right.
-// `overlap` leaves room for a card that covers its bottom edge.
-export function Header({ top, title, months = true, overlap }: { top?: ReactNode; title?: string; months?: boolean; overlap?: boolean }) {
+// The first box of every page covers its bottom edge.
+export function Header({ top, title, months = true }: { top?: ReactNode; title?: string; months?: boolean }) {
   const insets = useSafeAreaInsets();
   const { month, setMonth } = useBudget();
   const arrow = (label: string, k: number, icon: 'back' | 'next') => (
@@ -55,7 +55,7 @@ export function Header({ top, title, months = true, overlap }: { top?: ReactNode
     </Pressable>
   );
   return (
-    <View style={{ backgroundColor: BRAND.bright, paddingTop: insets.top + 16, paddingBottom: overlap ? OVERLAP + 20 : 16, minHeight: insets.top + 76, paddingHorizontal: GUTTER, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View style={{ backgroundColor: BRAND.bright, paddingTop: insets.top + 16, paddingBottom: OVERLAP + 20, minHeight: insets.top + OVERLAP + 80, paddingHorizontal: GUTTER, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1 }}>{top ?? <Text accessibilityRole="header" style={{ color: '#000', fontSize: 20, fontWeight: '700' }}>{title}</Text>}</View>
       {months ? <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -10 }}>
         {arrow('Previous month', -1, 'back')}
@@ -105,7 +105,8 @@ export function Notice({ icon, title, detail, alarm, onPress }: { icon: keyof ty
   );
 }
 
-export function Screen({ children, header }: { children: ReactNode; header?: ReactNode }) {
+/** The first child slides up over the header's bottom edge. `flat` turns that off for a header that brings its own box. */
+export function Screen({ children, header, flat }: { children: ReactNode; header?: ReactNode; flat?: boolean }) {
   const t = useTheme();
   const { loading, refresh, error, state } = useBudget();
   return (
@@ -114,9 +115,9 @@ export function Screen({ children, header }: { children: ReactNode; header?: Rea
       contentContainerStyle={{ paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={loading && !!state} onRefresh={refresh} />}>
       {header}
-      <View style={{ paddingHorizontal: GUTTER }}>
-        {error ? <Banner tone="over">{error}</Banner> : null}
-        {!state && !error ? <ActivityIndicator style={{ marginTop: 40 }} /> : null}
+      <View style={{ paddingHorizontal: GUTTER, marginTop: flat ? 0 : -OVERLAP }}>
+        {error ? <View style={{ marginTop: flat ? 0 : -14, marginBottom: 12 }}><Banner tone="over">{error}</Banner></View> : null}
+        {!state && !error ? <ActivityIndicator style={{ marginTop: 40 + OVERLAP }} /> : null}
         {state ? children : null}
       </View>
     </ScrollView>

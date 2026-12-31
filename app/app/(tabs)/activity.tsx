@@ -73,10 +73,7 @@ export default function ActivityScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Screen header={<Header title="Activity" />}>
-        {msg ? <Banner tone="over">{msg}</Banner> : null}
-        <H2 right={<P soft>{loadingAll || !txs.length ? '' : filtered && purchases.length
-          ? `${purchases.length} ${purchases.length === 1 ? 'purchase' : 'purchases'} · ${money(purchases.reduce((a, x) => a - x.amount, 0))}`
-          : `${txs.length} ${scope === 'all' ? 'in total' : 'this month'}`}</P>}>{chosen || 'Transactions'}</H2>
+        {msg ? <View style={{ marginTop: -14, marginBottom: 12 }}><Banner tone="over">{msg}</Banner></View> : null}
         <TextInput value={q} onChangeText={setQ} placeholder="Search a store or category" placeholderTextColor={t.soft} accessibilityLabel="Search transactions"
           style={{ minHeight: 48, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, borderRadius: RADIUS, paddingHorizontal: 14, fontSize: 16, color: t.ink, marginBottom: 12 }} />
         {state ? (
@@ -87,6 +84,9 @@ export default function ActivityScreen() {
               onChange={(v) => (v === 'month' ? setChoosingMonth(true) : setScope('all'))} />
           </View>
         ) : null}
+        <H2 right={<P soft>{loadingAll || !txs.length ? '' : filtered && purchases.length
+          ? `${purchases.length} ${purchases.length === 1 ? 'purchase' : 'purchases'} · ${money(purchases.reduce((a, x) => a - x.amount, 0))}`
+          : `${txs.length} ${scope === 'all' ? 'in total' : 'this month'}`}</P>}>{chosen || 'Transactions'}</H2>
         {loadingAll ? <P soft style={{ marginTop: 10 }}>Loading every month…</P> : null}
         {scope === 'month' && !filtered && !state?.transactions.length ? (
           <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 22, marginTop: 8 }}>
@@ -95,8 +95,8 @@ export default function ActivityScreen() {
           </View>
         ) : null}
         {sections.map(([m, list]) => (
-          <View key={m} style={{ marginTop: 8 }}>
-            {scope === 'all' ? <Text style={{ color: t.soft, fontWeight: '600', fontSize: 14, marginTop: 14, marginBottom: 8 }}>{monthName(m)}</Text> : null}
+          <View key={m} style={{ marginTop: scope === 'all' ? 8 : 0 }}>
+            {scope === 'all' ? <Text style={{ color: t.soft, fontWeight: '600', fontSize: 14, marginBottom: 8 }}>{monthName(m)}</Text> : null}
             <Group>
               {list.map((x) => (
                 <View key={x.id} style={{ paddingTop: 13, paddingBottom: 7 }}>

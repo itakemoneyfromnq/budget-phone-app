@@ -17,11 +17,8 @@ export default function GoalsScreen() {
 
   return (
     <Screen header={<Header title="Savings goals" months={false} />}>
-      <View style={{ marginTop: 18 }}>
-        <Btn title="+ New goal" onPress={() => setEdit('new')} />
-      </View>
       {!state?.goals.length ? (
-        <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 22, marginTop: 14 }}>
+        <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 22 }}>
           <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16, textAlign: 'center' }}>No savings goals yet</Text>
           <P soft style={{ textAlign: 'center', marginTop: 6 }}>Pick something to save for, and Pinch works out how much to put aside each month.</P>
         </View>
@@ -34,7 +31,7 @@ export default function GoalsScreen() {
           : g.date ? `Save ${money(left / ml, 0)} a month to reach it by ${niceDate(g.date)}.`
           : `${money(left, 0)} to go.`;
         return (
-          <View key={g.id} style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, marginTop: 12, gap: 12 }}>
+          <View key={g.id} style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, marginBottom: 12, gap: 12 }}>
             <View style={s.row}>
               <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16, flex: 1 }} numberOfLines={1}>{g.name}</Text>
               <Text style={{ color: t.soft, fontSize: 15, ...NUM_SOFT }}>{money(g.saved, 0)} of {money(g.target, 0)}</Text>
@@ -48,6 +45,7 @@ export default function GoalsScreen() {
           </View>
         );
       })}
+      {state ? <Btn title="+ New goal" onPress={() => setEdit('new')} style={{ marginTop: state.goals.length ? 4 : 12 }} /> : null}
       {edit ? <GoalSheet goal={edit === 'new' ? null : edit} onClose={() => setEdit(null)} run={run} /> : null}
       {moving ? <MoneySheet goal={moving} onClose={() => setMoving(null)} run={run} /> : null}
     </Screen>

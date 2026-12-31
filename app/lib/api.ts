@@ -23,7 +23,11 @@ export type State = {
   banks: { id: string; institution: string; created: number; login?: 'expired' | 'expiring' | null }[];
   notifications: { id: string; kind: string; title: string; body: string; created: number }[];
   settings: { headsUp: number; alertsOn: boolean };
-  account: { email: string | null };
+  account: {
+    email: string | null; firstName?: string | null; lastName?: string | null;
+    /** Signed in, but not asked for a name yet. */
+    askName?: boolean;
+  };
   plaidMode: 'mock' | 'sandbox' | 'production';
 };
 
@@ -84,11 +88,15 @@ export const startSignIn = (email: string) =>
 
 /** Checks the emailed code. On success this phone switches to the signed-in account. */
 export async function finishSignIn(email: string, code: string) {
-  const r = await api<{ token: string; email: string; switched: boolean }>('POST', '/api/auth/verify', { email, code });
+  const r = await api<{ token: string; email: string; switched: boolean; askName?: boolean }>('POST', '/api/auth/verify', { email, code });
   token = r.token;
   await setSecret(TOKEN_KEY, r.token);
   return r;
 }
+
+export const saveName = (firstName: string, lastName: string) => api('PUT', '/api/name', { firstName, lastName });
+/** Not now: the app won't ask again, but the name can still be added in Settings. */
+export const skipName = () => api('PUT', '/api/name', { skip: true });
 
 async function forgetToken() {
   token = null;

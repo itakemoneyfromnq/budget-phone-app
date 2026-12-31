@@ -1,7 +1,7 @@
 // Email sign-in with one-time 6-digit codes. No passwords are stored.
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { hashToken } from './db.js';
-import { createUser, removeBank } from './service.js';
+import { createUser, needsName, removeBank } from './service.js';
 import { sendLoginCode } from './email.js';
 import { randomBytes } from 'node:crypto';
 
@@ -68,12 +68,12 @@ export function verifyLogin(db, rawEmail, rawCode, currentUser, currentToken) {
   } else {
     const created = createUser(db, email);
     movePush(db, currentUser, currentToken, created);
-    return { ...created, email, switched: !!currentUser };
+    return { ...created, email, switched: !!currentUser, askName: true };
   }
   const token = randomBytes(32).toString('base64url');
   db.prepare('INSERT INTO sessions (token_hash, user_id, created, last_used) VALUES (?,?,?,?)').run(hashToken(token), userId, Date.now(), Date.now());
   movePush(db, currentUser, currentToken, { id: userId, token });
-  return { token, email, switched };
+  return { token, email, switched, askName: needsName(db.prepare('SELECT * FROM users WHERE id = ?').get(userId)) };
 }
 
 // The phone now uses another sign-in (and maybe another account), so its notifications follow.
