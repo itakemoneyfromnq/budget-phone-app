@@ -29,4 +29,9 @@ const dark: typeof light = {
 export type Theme = typeof light;
 export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);
 
+/** Corners are nearly square everywhere. Bars and chart blocks are fully square. */
+export const RADIUS = 4;
+/** Space between the edge of the screen and everything on it. */
+export const GUTTER = 18;
+
 export const PALETTE = ['#3dcc7d', '#ff6f91', '#2b59c3', '#f5a524', '#7a4cc2', '#16a3b8', '#e2552c', '#6b8f23', '#c2185b', '#5d6b75'];

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Platform, Switch, Text, View } from 'react-native';
 import { Header } from '@/components/Header';
 import { AccountSection } from '@/components/AccountSection';
-import { Banner, Btn, Chips, Field, H2, P, Screen } from '@/components/ui';
+import { Banner, Btn, Card, Field, H2, P, Screen, Seg } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { api, API_URL } from '@/lib/api';
@@ -85,7 +85,7 @@ export default function BankScreen() {
 
       <H2>Connected banks</H2>
       {st?.banks.length ? st.banks.map((b) => (
-        <View key={b.id} style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, marginBottom: 10, gap: 8 }}>
+        <Card key={b.id} style={{ marginBottom: 10, gap: 10 }}>
           <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{b.institution}</Text>
           {st.accounts.filter((a) => a.institution === b.institution).map((a) => (
             <View key={a.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -102,7 +102,7 @@ export default function BankScreen() {
             </>
           ) : null}
           <Btn kind="danger" title="Disconnect" onPress={async () => { const e = await run('DELETE', `/api/plaid/items/${b.id}`); if (e) setNote({ tone: 'over', text: e }); }} />
-        </View>
+        </Card>
       )) : <P soft>No bank connected yet.</P>}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
         <Btn title={st?.banks.length ? 'Add another bank' : 'Connect your bank'} onPress={connect} disabled={busy || (Platform.OS === 'web' && !mock)} style={{ flex: 1 }} />
@@ -111,19 +111,21 @@ export default function BankScreen() {
       <P soft style={{ marginTop: 8 }}>We use Plaid to connect securely. We can see balances and transactions, never your bank password, and we can't move money.</P>
 
       <H2>Phone alerts</H2>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Over-budget alerts</Text>
-          <P soft>A notification only when a card purchase puts a category over its budget.</P>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Over-budget alerts</Text>
+            <P soft>A notification only when a card purchase puts a category over its budget.</P>
+          </View>
+          <Switch value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} accessibilityLabel="Over-budget alerts" />
         </View>
-        <Switch value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} accessibilityLabel="Over-budget alerts" />
-      </View>
-      <View style={{ gap: 8, marginTop: 16 }}>
-        <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Early heads-up</Text>
-        <P soft>Get warned before you go over, when a category is nearly used up.</P>
-        <Chips value={String(st?.settings.headsUp ?? 0.9)} options={[['0', 'Off'], ['0.75', 'At 75%'], ['0.9', 'At 90%']]}
-          onChange={(v) => run('PUT', '/api/settings', { headsUp: Number(v) })} />
-      </View>
+        <View style={{ gap: 8, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: t.line }}>
+          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Early heads-up</Text>
+          <P soft>Get warned before you go over, when a category is nearly used up.</P>
+          <Seg value={String(st?.settings.headsUp ?? 0.9)} options={[['0', 'Off'], ['0.75', 'At 75%'], ['0.9', 'At 90%']]}
+            onChange={(v) => run('PUT', '/api/settings', { headsUp: Number(v) })} />
+        </View>
+      </Card>
       <Btn kind="dark" title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} style={{ marginTop: 16 }} />
       {pushNote ? <Banner tone={pushNote.tone}>{pushNote.text}</Banner> : null}
       <P soft style={{ marginTop: 8 }}>

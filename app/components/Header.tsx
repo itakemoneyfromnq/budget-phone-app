@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '@/lib/theme';
+import { GUTTER, RADIUS, useTheme } from '@/lib/theme';
 import { useBudget } from '@/lib/store';
 import { monthName, shiftMonth } from '@/lib/format';
 
@@ -12,16 +12,16 @@ export function Header({ title, children, months = true }: { title?: string; chi
   const { month, setMonth } = useBudget();
   const arrow = (label: string, k: number, glyph: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setMonth(shiftMonth(month, k))}
-      style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: 44, height: 44, borderRadius: RADIUS, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700' }}>{glyph}</Text>
     </Pressable>
   );
   return (
-    <View style={{ backgroundColor: t.header, paddingTop: insets.top + 12, paddingBottom: 24, paddingHorizontal: 18 }}>
+    <View style={{ backgroundColor: t.header, paddingTop: insets.top + 12, paddingBottom: 24, paddingHorizontal: GUTTER }}>
       {months ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {arrow('Previous month', -1, '‹')}
-          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 17 }}>{title ? `${title} · ` : ''}{monthName(month)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, textAlign: 'center', color: '#fff', fontWeight: '700', fontSize: 17 }}>{title ? `${title} · ` : ''}{monthName(month)}</Text>
           {arrow('Next month', 1, '›')}
         </View>
       ) : (

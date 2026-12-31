@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Banner, Btn, Field, H2, P, Sheet } from '@/components/ui';
+import { Banner, Btn, Card, Field, H2, P, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { deleteAccount, finishSignIn, signOut, signOutOthers, startSignIn } from '@/lib/api';
@@ -24,7 +24,7 @@ export function AccountSection() {
         </View>
       ) : null}
       {email ? (
-        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
+        <Card style={{ gap: 10, marginTop: note ? 10 : 0 }}>
           <P soft>Signed in as</P>
           <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{email}</Text>
           <P soft>Your budget is saved to this email. Sign in with it on any phone to see the same numbers.</P>
@@ -45,13 +45,13 @@ export function AccountSection() {
               </View>
             </View>
           ) : <Btn kind="danger" title="Delete account" onPress={() => setConfirmDelete(true)} />}
-        </View>
+        </Card>
       ) : (
-        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
+        <Card style={{ gap: 10, marginTop: note ? 10 : 0 }}>
           <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Keep your budget safe</Text>
           <P soft>Sign in with your email so you don't lose anything if you change phones. What you've set up so far stays.</P>
           <Btn title="Sign in with email" onPress={() => setOpen(true)} />
-        </View>
+        </Card>
       )}
       {open ? (
         <SignInSheet

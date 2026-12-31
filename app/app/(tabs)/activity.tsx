@@ -2,9 +2,9 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Header } from '@/components/Header';
-import { Banner, Btn, Chips, Field, H2, P, Screen, Seg, Sheet } from '@/components/ui';
+import { Banner, Btn, Card, Chips, Field, H2, P, Screen, Seg, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { GUTTER, RADIUS, useTheme } from '@/lib/theme';
 import { api, Tx, Warning } from '@/lib/api';
 import { dayLabel, money, monthName, parseAmount, today, UNCATEGORIZED } from '@/lib/format';
 
@@ -71,7 +71,7 @@ export default function ActivityScreen() {
           ? `${purchases.length} ${purchases.length === 1 ? 'purchase' : 'purchases'} · ${money(purchases.reduce((a, x) => a - x.amount, 0))}`
           : `${txs.length} ${scope === 'all' ? 'in total' : 'this month'}`}</P>}>{chosen || 'Transactions'}</H2>
         <TextInput value={q} onChangeText={setQ} placeholder="Search a store or category" placeholderTextColor={t.soft} accessibilityLabel="Search transactions"
-          style={{ minHeight: 48, borderWidth: 1.5, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: t.ink, marginBottom: 12 }} />
+          style={{ minHeight: 48, borderWidth: 1, borderColor: t.line, borderRadius: RADIUS, paddingHorizontal: 12, fontSize: 16, color: t.ink, marginBottom: 12 }} />
         {state ? (
           <View style={{ gap: 12, marginBottom: 6 }}>
             <Chips scroll value={chosen ? cat : 'everything'} onChange={(id) => setCat(id === 'everything' ? '' : id)}
@@ -81,10 +81,10 @@ export default function ActivityScreen() {
         ) : null}
         {loadingAll ? <P soft style={{ marginTop: 10 }}>Loading every month…</P> : null}
         {scope === 'month' && !filtered && !state?.transactions.length ? (
-          <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 22, marginTop: 8 }}>
-            <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17, textAlign: 'center' }}>Nothing in {monthName(month)} yet</Text>
-            <P soft style={{ textAlign: 'center', marginTop: 6 }}>Connect your bank in the Bank tab, or tap + Add.</P>
-          </View>
+          <Card style={{ marginTop: 8 }}>
+            <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Nothing in {monthName(month)} yet</Text>
+            <P soft style={{ marginTop: 4 }}>Connect your bank in Settings, or tap + Add.</P>
+          </Card>
         ) : null}
         {txs.slice(0, shown).map((x, i) => (
           <Fragment key={x.id}>
@@ -95,19 +95,19 @@ export default function ActivityScreen() {
               <Text numberOfLines={1} style={{ flex: 1, color: t.ink, fontWeight: '700', fontSize: 16 }}>{x.name}</Text>
               <Text style={{ color: x.amount > 0 ? t.green : t.ink, fontWeight: '800', fontSize: 16 }}>{x.amount > 0 ? '+' : ''}{money(x.amount)}</Text>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Text style={{ color: t.soft, fontSize: 14 }}>{dayLabel(x.date)}{x.pending ? ' · Pending' : ''}{x.source === 'plaid' ? ' · Bank' : ''}</Text>
-              {x.transfer && x.amount > 0 ? <Text style={{ color: t.soft, fontSize: 14 }}>· Transfer (not counted)</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34 }}>
+              <Text style={{ flexGrow: 1, color: t.soft, fontSize: 14 }}>{dayLabel(x.date)}{x.pending ? ' · Pending' : ''}{x.source === 'plaid' ? ' · Bank' : ''}</Text>
+              {x.transfer && x.amount > 0 ? <Text style={{ color: t.soft, fontSize: 14 }}>Transfer (not counted)</Text>
                 : x.amount < 0 ? (
                   <Pressable accessibilityRole="button" onPress={() => setPicking(x)}
-                    style={{ borderWidth: 1.5, borderColor: t.line, borderRadius: 8, paddingHorizontal: 10, minHeight: 34, justifyContent: 'center' }}>
+                    style={{ flexShrink: 1, borderWidth: 1, borderColor: t.line, borderRadius: RADIUS, paddingHorizontal: 10, minHeight: 34, justifyContent: 'center' }}>
                     <Text style={{ color: x.transfer ? t.soft : catName(x.categoryId) ? t.ink : t.over, fontSize: 14 }}>
                       {x.transfer ? 'Transfer (not counted)' : catName(x.categoryId) || 'Pick a category'} ▾
                     </Text>
                   </Pressable>
-                ) : <Text style={{ color: t.soft, fontSize: 14 }}>· Income</Text>}
+                ) : <Text style={{ color: t.soft, fontSize: 14 }}>Income</Text>}
               {x.source === 'manual' ? (
-                <Pressable accessibilityLabel={`Delete ${x.name}`} onPress={async () => setMsg(await run('DELETE', `/api/transactions/${x.id}`))} style={{ marginLeft: 'auto', padding: 8 }}>
+                <Pressable accessibilityLabel={`Delete ${x.name}`} onPress={async () => setMsg(await run('DELETE', `/api/transactions/${x.id}`))} style={{ paddingVertical: 8, paddingLeft: 8 }}>
                   <Text style={{ color: t.soft, fontSize: 18 }}>×</Text>
                 </Pressable>
               ) : null}
@@ -123,8 +123,8 @@ export default function ActivityScreen() {
         ) : null}
       </Screen>
 
-      <View style={{ position: 'absolute', right: 18, bottom: 18 }}>
-        <Btn title="+ Add" onPress={() => setAdding(true)} style={{ minHeight: 56, paddingHorizontal: 26, borderRadius: 28 }} />
+      <View style={{ position: 'absolute', right: GUTTER, bottom: GUTTER }}>
+        <Btn title="+ Add" onPress={() => setAdding(true)} style={{ minHeight: 56, paddingHorizontal: 24 }} />
       </View>
 
       {adding ? <AddSheet onClose={() => setAdding(false)} /> : null}
@@ -144,6 +144,7 @@ export default function ActivityScreen() {
 }
 
 function AddSheet({ onClose }: { onClose: () => void }) {
+  const t = useTheme();
   const { state, month, run, setMonth } = useBudget();
   const [type, setType] = useState<'out' | 'in'>('out');
   const [amount, setAmount] = useState('');
@@ -196,13 +197,13 @@ function AddSheet({ onClose }: { onClose: () => void }) {
       <Field label="Amount" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" autoFocus />
       <Field label="What was it?" value={name} onChangeText={typeName} placeholder="e.g. Groceries at the corner shop" />
       {suggestions.length && state ? (
-        <Chips value="" options={suggestions.map((x, i) => [String(i), `${x.name} · ${state.categories.find((c) => c.id === x.categoryId)?.name ?? ''}`] as [string, string])}
+        <Chips columns={1} value="" options={suggestions.map((x, i) => [String(i), `${x.name} · ${state.categories.find((c) => c.id === x.categoryId)?.name ?? ''}`] as [string, string])}
           onChange={(i) => fillFrom(suggestions[Number(i)])} />
       ) : null}
       <Field label="Date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
       {type === 'out' && state ? (
         <View style={{ gap: 8 }}>
-          <P>Category</P>
+          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 14 }}>Category</Text>
           <Chips value={cat} options={state.categories.map((c) => [c.id, c.name] as [string, string])} onChange={(id) => { setCat(id); setCatPicked(true); }} />
         </View>
       ) : null}

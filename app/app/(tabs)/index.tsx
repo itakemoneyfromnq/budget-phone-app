@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Header } from '@/components/Header';
 import { Banner, Bar, Btn, Field, H2, P, Screen, Sheet, s } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { GUTTER, RADIUS, useTheme } from '@/lib/theme';
 import { daysIn, money, monthName, parseAmount, UNCATEGORIZED } from '@/lib/format';
 
 // `at` makes every tap count as new, so tapping the same category again still opens it.
@@ -37,9 +37,9 @@ export default function BudgetScreen() {
       <Header>
         <Text style={{ color: '#fff', opacity: 0.9, marginTop: 22, fontSize: 15 }}>Left to spend</Text>
         <Text style={{ color: left < 0 ? '#ffd6e0' : '#fff', fontSize: 52, fontWeight: '800', letterSpacing: -1 }}>{money(left)}</Text>
-        <View style={{ height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.22)', marginTop: 18, marginBottom: 8, overflow: 'hidden' }}>
-          <View style={{ width: `${st?.budget ? Math.min(100, (st.spending / st.budget) * 100) : 0}%`, height: '100%', borderRadius: 9, backgroundColor: left < 0 ? '#ffd6e0' : '#fff' }} />
-          {cur && st?.budget ? <View style={{ position: 'absolute', left: `${(day / dim) * 100}%`, top: 0, bottom: 0, width: 3, backgroundColor: '#0a0a0a' }} /> : null}
+        <View style={{ height: 16, backgroundColor: 'rgba(0,0,0,0.22)', marginTop: 18, marginBottom: 8 }}>
+          <View style={{ width: `${st?.budget ? Math.min(100, (st.spending / st.budget) * 100) : 0}%`, height: '100%', backgroundColor: left < 0 ? '#ffd6e0' : '#fff' }} />
+          {cur && st?.budget ? <View style={{ position: 'absolute', left: `${(day / dim) * 100}%`, marginLeft: -3, top: 0, bottom: 0, width: 3, backgroundColor: '#0a0a0a' }} /> : null}
         </View>
         <View style={s.row}>
           <Text style={{ color: '#fff', opacity: 0.92 }}>{money(st?.spending ?? 0, 0)} spent</Text>
@@ -49,7 +49,7 @@ export default function BudgetScreen() {
       </Header>
       <View style={{ flexDirection: 'row', backgroundColor: t.pink }}>
         {[['Income', money(st?.income ?? 0, 0)], ['Spent', money(st?.spending ?? 0, 0)], ['Per day left', cur && st?.budget ? money(Math.max(0, left) / (dim - day + 1), 0) : '–']].map(([a, b], i) => (
-          <View key={a} style={{ flex: 1, padding: 16, borderLeftWidth: i ? 1.5 : 0, borderLeftColor: 'rgba(0,0,0,0.08)' }}>
+          <View key={a} style={{ flex: 1, paddingVertical: 16, paddingLeft: i ? 14 : GUTTER, paddingRight: 8, borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(0,0,0,0.08)' }}>
             <Text style={{ color: t.pinkInk, fontSize: 13 }}>{a}</Text>
             <Text style={{ color: t.pinkInk, fontSize: 20, fontWeight: '800' }}>{b}</Text>
           </View>
@@ -64,20 +64,20 @@ export default function BudgetScreen() {
     <Screen header={header}>
       {needsLogin ? (
         <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
-          style={{ marginTop: 18, backgroundColor: t.card, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: t.over }}>
+          style={[s.card, { marginTop: 18, backgroundColor: t.card, borderColor: t.over }]}>
           <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Reconnect {needsLogin.institution}</Text>
           <P soft>{needsLogin.login === 'expired' ? "It needs you to sign in again. New purchases won't show up until you do." : 'The connection is about to expire. Sign in again to keep new purchases coming in.'}</P>
         </Pressable>
       ) : null}
       {st && !st.banks.length ? (
         <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
-          style={{ marginTop: 18, backgroundColor: t.card, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: t.line }}>
+          style={[s.card, { marginTop: 18, backgroundColor: t.card, borderColor: t.line }]}>
           <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Connect your bank</Text>
           <P soft>Purchases show up here on their own, and you get a phone alert if one puts you over budget.</P>
         </Pressable>
       ) : st && !st.account.email ? (
         <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
-          style={{ marginTop: 18, backgroundColor: t.card, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: t.line }}>
+          style={[s.card, { marginTop: 18, backgroundColor: t.card, borderColor: t.line }]}>
           <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Sign in to keep your budget safe</Text>
           <P soft>Use your email so nothing is lost if you change phones.</P>
         </Pressable>
@@ -141,7 +141,7 @@ function BudgetEditor({ month, initial, onClose, onSave }: { month: string; init
           <View style={{ flex: 1 }}><Field label={i ? '' : 'Category'} value={r.name} onChangeText={(v) => set(i, { name: v })} placeholder="Category" accessibilityLabel="Category name" /></View>
           <View style={{ width: 110 }}><Field label={i ? '' : 'Per month'} value={r.budget} onChangeText={(v) => set(i, { budget: v })} keyboardType="decimal-pad" placeholder="$0" accessibilityLabel="Monthly budget" /></View>
           <Pressable accessibilityLabel="Remove category" onPress={() => setRows((x) => x.filter((_, j) => j !== i))}
-            style={{ width: 44, height: 48, borderRadius: 10, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 44, height: 48, borderRadius: RADIUS, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: t.soft, fontSize: 20 }}>×</Text>
           </Pressable>
         </View>
