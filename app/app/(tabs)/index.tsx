@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Header } from '@/components/Header';
 import { Banner, Bar, Btn, Field, H2, P, Screen, Sheet, s } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { BRAND, GUTTER, RADIUS, useTheme } from '@/lib/theme';
+import { BRAND, GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { daysIn, money, monthName, parseAmount, UNCATEGORIZED } from '@/lib/format';
 
 // `at` makes every tap count as new, so tapping the same category again still opens it.
@@ -36,14 +36,14 @@ export default function BudgetScreen() {
     <>
       <Header>
         <Text style={{ color: '#fff', opacity: 0.9, marginTop: 22, fontSize: 15 }}>Left to spend</Text>
-        <Text style={{ color: left < 0 ? '#ffd6e0' : '#fff', fontSize: 52, fontWeight: '800', letterSpacing: -1 }}>{money(left)}</Text>
+        <Text style={{ color: left < 0 ? '#ffd6e0' : '#fff', fontSize: 56, ...NUM }}>{money(left)}</Text>
         <View style={{ height: 16, backgroundColor: 'rgba(255,255,255,0.18)', marginTop: 18, marginBottom: 8 }}>
           <View style={{ width: `${st?.budget ? Math.min(100, (st.spending / st.budget) * 100) : 0}%`, height: '100%', backgroundColor: left < 0 ? '#ffd6e0' : BRAND.bright }} />
           {cur && st?.budget ? <View style={{ position: 'absolute', left: `${(day / dim) * 100}%`, marginLeft: -3, top: -4, bottom: -4, width: 3, backgroundColor: '#fff' }} /> : null}
         </View>
         <View style={s.row}>
-          <Text style={{ color: '#fff', opacity: 0.92 }}>{money(st?.spending ?? 0, 0)} spent</Text>
-          <Text style={{ color: '#fff', opacity: 0.92 }}>of {money(st?.budget ?? 0, 0)} budget</Text>
+          <Text style={{ color: '#fff', opacity: 0.92 }}><Text style={{ fontSize: 16, ...NUM_SOFT }}>{money(st?.spending ?? 0, 0)}</Text> spent</Text>
+          <Text style={{ color: '#fff', opacity: 0.92 }}>of <Text style={{ fontSize: 16, ...NUM_SOFT }}>{money(st?.budget ?? 0, 0)}</Text> budget</Text>
         </View>
         <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16, marginTop: 14 }}>{status || 'Loading…'}</Text>
       </Header>
@@ -51,7 +51,7 @@ export default function BudgetScreen() {
         {[['Income', money(st?.income ?? 0, 0)], ['Spent', money(st?.spending ?? 0, 0)], ['Per day left', cur && st?.budget ? money(Math.max(0, left) / (dim - day + 1), 0) : '–']].map(([a, b], i) => (
           <View key={a} style={{ flex: 1, paddingVertical: 16, paddingLeft: i ? 14 : GUTTER, paddingRight: 8, borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.14)' }}>
             <Text style={{ color: '#fff', opacity: 0.85, fontSize: 13 }}>{a}</Text>
-            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{b}</Text>
+            <Text style={{ color: '#fff', fontSize: 22, ...NUM }}>{b}</Text>
           </View>
         ))}
       </View>
@@ -97,7 +97,7 @@ export default function BudgetScreen() {
         <Pressable key={c.id} onPress={() => openActivity(c.id)} accessibilityRole="button" accessibilityHint="Shows its purchases" style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
           <View style={[s.row, { marginBottom: 8 }]}>
             <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>{c.name}</Text>
-            <Text style={{ color: c.spent > c.budget ? t.over : t.soft, fontWeight: c.spent > c.budget ? '700' : '400' }}>
+            <Text style={{ color: c.spent > c.budget ? t.over : t.soft, fontSize: 16, ...(c.spent > c.budget ? NUM : NUM_SOFT) }}>
               {money(c.spent, 0)} / {money(c.budget, 0)}  ›
             </Text>
           </View>
@@ -106,7 +106,7 @@ export default function BudgetScreen() {
       ))}
       {st && st.uncategorized > 0 ? (
         <Pressable onPress={() => openActivity(UNCATEGORIZED)} accessibilityRole="button" style={{ paddingVertical: 12 }}>
-          <View style={s.row}><Text style={{ color: t.ink, fontWeight: '700' }}>Uncategorized</Text><Text style={{ color: t.soft }}>{money(st.uncategorized, 0)}  ›</Text></View>
+          <View style={s.row}><Text style={{ color: t.ink, fontWeight: '700' }}>Uncategorized</Text><Text style={{ color: t.soft, fontSize: 16, ...NUM_SOFT }}>{money(st.uncategorized, 0)}  ›</Text></View>
           <P soft>Tap to pick a category for these.</P>
         </Pressable>
       ) : null}

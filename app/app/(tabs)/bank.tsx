@@ -4,7 +4,7 @@ import { Header } from '@/components/Header';
 import { AccountSection } from '@/components/AccountSection';
 import { Banner, Btn, Card, Field, H2, P, Screen, Seg } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { NUM_SOFT, useTheme } from '@/lib/theme';
 import { api, API_URL } from '@/lib/api';
 import { openPlaidLink } from '@/lib/plaid';
 import { registerForPush } from '@/lib/push';
@@ -90,7 +90,7 @@ export default function BankScreen() {
           {st.accounts.filter((a) => a.institution === b.institution).map((a) => (
             <View key={a.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ color: t.ink }}>{a.name} ••{a.mask}</Text>
-              <Text style={{ color: t.soft }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
+              <Text style={{ color: t.soft, fontSize: 16, ...NUM_SOFT }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
             </View>
           ))}
           {b.login ? (

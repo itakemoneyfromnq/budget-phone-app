@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Header } from '@/components/Header';
 import { Banner, Bar, Btn, Card, Field, P, Screen, Seg, Sheet, s } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { NUM_SOFT, useTheme } from '@/lib/theme';
 import { Goal } from '@/lib/api';
 import { money, monthsUntil, parseAmount } from '@/lib/format';
 
@@ -38,7 +38,7 @@ export default function GoalsScreen() {
           <Card key={g.id} style={{ marginTop: 14, gap: 12 }}>
             <View style={s.row}>
               <Text style={{ color: t.ink, fontWeight: '800', fontSize: 18, flex: 1 }} numberOfLines={1}>{g.name}</Text>
-              <Text style={{ color: t.soft }}>{money(g.saved, 0)} of {money(g.target, 0)}</Text>
+              <Text style={{ color: t.soft, fontSize: 16, ...NUM_SOFT }}>{money(g.saved, 0)} of {money(g.target, 0)}</Text>
             </View>
             <Bar value={g.saved} max={g.target} height={14} />
             <Text style={{ color: left <= 0 ? t.green : t.ink, fontWeight: left <= 0 ? '800' : '400', fontSize: 15 }}>{msg}</Text>

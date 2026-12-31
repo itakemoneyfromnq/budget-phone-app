@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Header } from '@/components/Header';
 import { Banner, Btn, Card, Chips, Field, H2, P, Screen, Seg, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { GUTTER, RADIUS, useTheme } from '@/lib/theme';
+import { GUTTER, NUM, RADIUS, useTheme } from '@/lib/theme';
 import { api, Tx, Warning } from '@/lib/api';
 import { dayLabel, money, monthName, parseAmount, today, UNCATEGORIZED } from '@/lib/format';
 
@@ -93,7 +93,7 @@ export default function ActivityScreen() {
           <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line, gap: 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
               <Text numberOfLines={1} style={{ flex: 1, color: t.ink, fontWeight: '700', fontSize: 16 }}>{x.name}</Text>
-              <Text style={{ color: x.amount > 0 ? t.green : t.ink, fontWeight: '800', fontSize: 16 }}>{x.amount > 0 ? '+' : ''}{money(x.amount)}</Text>
+              <Text style={{ color: x.amount > 0 ? t.green : t.ink, fontSize: 18, ...NUM }}>{x.amount > 0 ? '+' : ''}{money(x.amount)}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34 }}>
               <Text style={{ flexGrow: 1, color: t.soft, fontSize: 14 }}>{dayLabel(x.date)}{x.pending ? ' · Pending' : ''}{x.source === 'plaid' ? ' · Bank' : ''}</Text>

@@ -4,7 +4,7 @@ import {
   StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GUTTER, RADIUS, useTheme } from '@/lib/theme';
+import { GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { useBudget } from '@/lib/store';
 
 export function Screen({ children, header }: { children: ReactNode; header?: ReactNode }) {
@@ -83,7 +83,7 @@ export function Figures({ items, columns }: { items: [label: string, value: stri
           {row.map(([label, value, note], i) => (
             <View key={label} style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 14, paddingLeft: columns > 2 ? 12 : 16, paddingRight: 8, borderLeftWidth: i ? 1 : 0, borderLeftColor: t.line }}>
               <Text style={{ color: t.soft, fontSize: 13 }}>{label}</Text>
-              <Text style={{ color: t.ink, fontSize: columns > 2 ? 18 : 20, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+              <Text style={{ color: t.ink, fontSize: columns > 2 ? 20 : 22, ...NUM }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
               {note == null ? null : <Text style={{ color: t.soft, fontSize: 13 }} numberOfLines={1}>{note}</Text>}
             </View>
           ))}
@@ -111,7 +111,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       <TextInput
         placeholderTextColor={t.soft}
         {...props}
-        style={[s.input, { color: t.ink, borderColor: t.line, backgroundColor: t.bg }, props.style]}
+        style={[s.input, { color: t.ink, borderColor: t.line, backgroundColor: t.bg }, props.keyboardType === 'decimal-pad' && { fontSize: 18, ...NUM_SOFT }, props.style]}
       />
     </View>
   );

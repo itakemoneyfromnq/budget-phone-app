@@ -1,3 +1,4 @@
+import { TextStyle } from 'react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 
 /** The logo's two greens. The band at the top of each screen is always the dark one. */
@@ -38,5 +39,13 @@ export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light
 export const RADIUS = 4;
 /** Space between the edge of the screen and everything on it. */
 export const GUTTER = 18;
+
+/**
+ * Amounts use Barlow: straight-sided figures, all the same width so columns line up.
+ * Put these last in a style. The weight is in the font file, so fontWeight stays normal.
+ */
+const figures = { fontWeight: '400', fontVariant: ['tabular-nums'] } satisfies TextStyle;
+export const NUM: TextStyle = { ...figures, fontFamily: 'Barlow-Bold' };
+export const NUM_SOFT: TextStyle = { ...figures, fontFamily: 'Barlow-Medium' };
 
 export const PALETTE = ['#17804a', '#ff6f91', '#2b59c3', '#f5a524', '#7a4cc2', '#16a3b8', '#e2552c', '#6b8f23', '#c2185b', '#5d6b75'];

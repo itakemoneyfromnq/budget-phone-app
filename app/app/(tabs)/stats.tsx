@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Header } from '@/components/Header';
 import { Card, Figures, H2, P, Screen } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { PALETTE, useTheme } from '@/lib/theme';
+import { NUM, NUM_SOFT, PALETTE, useTheme } from '@/lib/theme';
 import { daysIn, money, monthName, monthShort, short } from '@/lib/format';
 
 export default function StatsScreen() {
@@ -64,8 +64,8 @@ export default function StatsScreen() {
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: t.line }}>
               <View style={{ width: 14, height: 14, backgroundColor: color[x.id] || '#9aa39e' }} />
               <Text style={{ flex: 1, color: t.ink, fontSize: 15 }}>{x.name}</Text>
-              <Text style={{ color: t.ink, fontWeight: '800' }}>{money(x.v, 0)}</Text>
-              <Text style={{ color: t.soft, width: 40, textAlign: 'right' }}>{Math.round((x.v / st.spending) * 100)}%</Text>
+              <Text style={{ color: t.ink, fontSize: 17, ...NUM }}>{money(x.v, 0)}</Text>
+              <Text style={{ color: t.soft, width: 40, textAlign: 'right', fontSize: 16, ...NUM_SOFT }}>{Math.round((x.v / st.spending) * 100)}%</Text>
             </View>
           ))}
         </>
@@ -79,7 +79,7 @@ export default function StatsScreen() {
         {h.map((x) => (
           <Pressable key={x.month} accessibilityRole="button" accessibilityLabel={`${monthName(x.month)}: ${money(x.income, 0)} income, ${money(x.spending, 0)} spent`}
             onPress={() => setMonth(x.month)} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
-            <Text style={{ fontSize: 11, fontWeight: '700', color: t.ink, marginBottom: 3 }}>{x.spending ? short(x.spending) : ''}</Text>
+            <Text style={{ fontSize: 13, color: t.ink, marginBottom: 3, ...NUM }}>{x.spending ? short(x.spending) : ''}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, width: '100%', maxWidth: 52, height: '85%',
               borderWidth: x.month === month ? 2.5 : 0, borderColor: t.ink, borderBottomWidth: 0, padding: x.month === month ? 2 : 0 }}>
               <View style={{ flex: 1, height: `${(x.income / max) * 100}%`, backgroundColor: t.green }} />
@@ -94,7 +94,7 @@ export default function StatsScreen() {
           return (
             <View key={x.month} style={{ flex: 1, alignItems: 'center' }}>
               <Text style={{ fontSize: 13, color: x.month === month ? t.ink : t.soft, fontWeight: x.month === month ? '700' : '400' }}>{monthShort(x.month)}</Text>
-              <Text style={{ fontSize: 11, color: net >= 0 ? t.green : t.over }}>{x.income || x.spending ? `${net >= 0 ? '+' : '-'}${short(Math.abs(net))}` : ' '}</Text>
+              <Text style={{ fontSize: 11.5, color: net >= 0 ? t.green : t.over, ...NUM_SOFT }}>{x.income || x.spending ? `${net >= 0 ? '+' : '-'}${short(Math.abs(net))}` : ' '}</Text>
             </View>
           );
         })}
@@ -116,14 +116,14 @@ export default function StatsScreen() {
       <Card style={{ marginTop: 18 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text style={{ color: t.ink }}>Savings rate, {monthName(month).split(' ')[0]}</Text>
-          <Text style={{ color: t.ink, fontSize: 24, fontWeight: '800' }}>{rate == null ? '–' : `${Math.round(rate)}%`}</Text>
+          <Text style={{ color: t.ink, fontSize: 26, ...NUM }}>{rate == null ? '–' : `${Math.round(rate)}%`}</Text>
         </View>
         <View style={{ flexDirection: 'row', height: 14, marginTop: 14, marginBottom: 10 }}>
           <View style={{ flex: 20, backgroundColor: t.over }} /><View style={{ flex: 20, backgroundColor: t.amber }} /><View style={{ flex: 60, backgroundColor: t.green }} />
           {rate != null ? <View style={{ position: 'absolute', left: `${pos}%`, marginLeft: -4, top: -5, width: 8, height: 24, backgroundColor: t.ink, borderWidth: 2, borderColor: t.card }} /> : null}
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {['0%', '10%', '20%', '30%', '40%', '50%+'].map((l) => <Text key={l} style={{ fontSize: 12, color: t.soft }}>{l}</Text>)}
+          {['0%', '10%', '20%', '30%', '40%', '50%+'].map((l) => <Text key={l} style={{ fontSize: 13, color: t.soft, ...NUM_SOFT }}>{l}</Text>)}
         </View>
         <P soft style={{ marginTop: 8 }}>{rateNote}</P>
       </Card>
