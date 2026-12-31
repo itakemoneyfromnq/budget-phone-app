@@ -60,7 +60,7 @@ export default function BudgetScreen() {
       {focused && !editing ? <AskName /> : null}
       {st ? (
         <Group>
-          <Line label="Spent" value={`${money(st.spending, 0)} of ${money(st.budget, 0)}`} />
+          <Line label="Spent" value={`${money(st.spending, 0)} out of ${money(st.budget, 0)}`} />
           <Line label="Income" value={money(st.income, 0)} />
           {cur && st.budget ? <Line label="Left per day" value={money(Math.max(0, left) / (dim - day + 1), 0)} /> : null}
         </Group>
@@ -82,6 +82,7 @@ export default function BudgetScreen() {
                   </Text>
                 </View>
                 <Bar value={c.spent} max={c.budget} over={c.spent > c.budget} />
+                <Text style={{ color: t.soft, fontSize: 14, ...NUM_SOFT }}>{money(c.spent, 0)} out of {money(c.budget, 0)}</Text>
               </View>
             </Pressable>
           ))}
