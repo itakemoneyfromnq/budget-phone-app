@@ -67,7 +67,7 @@ export function Header({ top, title, months = true }: { top?: ReactNode; title?:
     </View>
   );
 }
-export const OVERLAP = 28;
+const OVERLAP = 28;
 const HEADER = 80; // height of the band above the first box, not counting the clock's strip
 
 /** Rows in one box, with a thin line between them. */
@@ -108,9 +108,9 @@ export function Notice({ icon, title, detail, alarm, onPress }: { icon: keyof ty
   );
 }
 
-/** The first child slides up over the header's bottom edge. `flat` turns that off for a header that brings its own box.
- *  `pinned` appears at the top once that first box starts to scroll away, and stays there. */
-export function Screen({ children, header, flat, pinned }: { children: ReactNode; header?: ReactNode; flat?: boolean; pinned?: ReactNode }) {
+/** The first box slides up over the header's bottom edge. `sticky` is a first box that stops below the clock
+ *  when the page scrolls, and stays there unchanged while the rest slides under it. */
+export function Screen({ children, header, sticky }: { children: ReactNode; header?: ReactNode; sticky?: ReactNode }) {
   const t = useTheme();
   const { loading, refresh, error, state } = useBudget();
   const insets = useSafeAreaInsets();
@@ -124,19 +124,20 @@ export function Screen({ children, header, flat, pinned }: { children: ReactNode
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={loading && !!state} onRefresh={refresh} tintColor={BRAND.dark} />}>
         {header}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: flat ? 0 : -OVERLAP }}>
-          {error ? <View style={{ marginTop: flat ? 0 : -14, marginBottom: 12 }}><Banner tone="over">{error}</Banner></View> : null}
+        {sticky ? (
+          <Animated.View style={{ zIndex: 1, marginTop: -OVERLAP, paddingHorizontal: GUTTER, paddingBottom: 12,
+            transform: [{ translateY: y.interpolate({ inputRange: [0, HEADER, HEADER + 1], outputRange: [0, 0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' }) }] }}>
+            {/* The page's colour under the box's bottom corners and in the gap below it, so nothing shows through. */}
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 12 + RADIUS, backgroundColor: t.bg }} />
+            {sticky}
+          </Animated.View>
+        ) : null}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: sticky ? 0 : -OVERLAP }}>
+          {error ? <View style={{ marginTop: -14, marginBottom: 12 }}><Banner tone="over">{error}</Banner></View> : null}
           {!state && !error ? <ActivityIndicator style={{ marginTop: 40 + OVERLAP }} /> : null}
           {state ? children : null}
         </View>
       </Animated.ScrollView>
-      {pinned ? (
-        <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={{ position: 'absolute', top: insets.top, left: 0, right: 0, paddingHorizontal: GUTTER + 16, paddingVertical: 12, backgroundColor: t.card, borderBottomWidth: 1, borderBottomColor: t.line,
-            opacity: y.interpolate({ inputRange: [HEADER, HEADER + 30], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
-          {pinned}
-        </Animated.View>
-      ) : null}
       {/* The header scrolls away with the page; this strip stays so the clock and battery can always be read. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: BRAND.bright }} />
     </View>

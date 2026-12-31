@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
-import { Banner, Bar, Btn, categoryIcon, Field, Group, H2, Header, Icon, Line, LinkBtn, Notice, OVERLAP, Screen, Sheet, s } from '@/components/ui';
+import { Banner, Bar, Btn, categoryIcon, Field, Group, H2, Header, Icon, Line, LinkBtn, Notice, Screen, Sheet, s } from '@/components/ui';
 import { AskName, Greeting } from '@/components/Greeting';
 import { useBudget } from '@/lib/store';
-import { GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
+import { NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { daysIn, money, monthName, parseAmount, UNCATEGORIZED } from '@/lib/format';
 
 // `at` makes every tap count as new, so tapping the same category again still opens it.
@@ -35,35 +35,13 @@ export default function BudgetScreen() {
   const needsLogin = st?.banks.find((b) => b.login === 'expired') ?? st?.banks.find((b) => b.login);
   const openBank = () => router.navigate('/bank');
 
-  const header = (
-    <>
-      <Header top={<Greeting />} />
-      {st ? (
-        <Group style={{ marginTop: -OVERLAP, marginHorizontal: GUTTER }}>
-          <View style={{ paddingTop: 18, paddingBottom: 18 }}>
-            <Text style={{ color: t.soft, fontSize: 15 }}>{left < 0 ? 'Over budget by' : 'Left to spend'}</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: left < 0 ? t.over : t.ink, fontSize: 34, letterSpacing: -0.5, marginTop: 2, marginBottom: 14, ...NUM }}>{money(Math.abs(left))}</Text>
-            <Bar value={st.spending} max={st.budget} over={left < 0} height={4} />
-            {status ? <Text style={{ color: t.soft, fontSize: 14, marginTop: 10 }}>{status}</Text> : null}
-          </View>
-          <Line label="Spent" value={`${money(st.spending, 0)} of ${money(st.budget, 0)}`} />
-          <Line label="Income" value={money(st.income, 0)} />
-          {cur && st.budget ? <Line label="Left per day" value={money(Math.max(0, left) / (dim - day + 1), 0)} /> : null}
-        </Group>
-      ) : null}
-    </>
-  );
-
-  // The short version of the summary card, for when the card itself has scrolled away.
-  const pinned = st ? (
-    <>
-      <View style={[s.row, { alignItems: 'baseline', marginBottom: 8 }]}>
-        <Text style={{ color: t.soft, fontSize: 15 }}>{left < 0 ? 'Over budget by' : 'Left to spend'}</Text>
-        <Text style={{ color: left < 0 ? t.over : t.ink, fontSize: 20, ...NUM }}>{money(Math.abs(left))}</Text>
-      </View>
+  const summary = st ? (
+    <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, paddingVertical: 18 }}>
+      <Text style={{ color: t.soft, fontSize: 15 }}>{left < 0 ? 'Over budget by' : 'Left to spend'}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: left < 0 ? t.over : t.ink, fontSize: 34, letterSpacing: -0.5, marginTop: 2, marginBottom: 14, ...NUM }}>{money(Math.abs(left))}</Text>
       <Bar value={st.spending} max={st.budget} over={left < 0} height={4} />
-      {status ? <Text style={{ color: t.soft, fontSize: 13, marginTop: 7 }}>{status}</Text> : null}
-    </>
+      {status ? <Text style={{ color: t.soft, fontSize: 14, marginTop: 10 }}>{status}</Text> : null}
+    </View>
   ) : null;
 
   // Kept in one box, so a page with several things to say still looks calm.
@@ -77,8 +55,15 @@ export default function BudgetScreen() {
   ].filter(Boolean) : [];
 
   return (
-    <Screen header={header} flat pinned={pinned}>
+    <Screen header={<Header top={<Greeting />} />} sticky={summary}>
       {focused && !editing ? <AskName /> : null}
+      {st ? (
+        <Group>
+          <Line label="Spent" value={`${money(st.spending, 0)} of ${money(st.budget, 0)}`} />
+          <Line label="Income" value={money(st.income, 0)} />
+          {cur && st.budget ? <Line label="Left per day" value={money(Math.max(0, left) / (dim - day + 1), 0)} /> : null}
+        </Group>
+      ) : null}
       {notices.length ? <Group style={{ marginTop: 12 }}>{notices}</Group> : null}
 
       <H2 right={<LinkBtn title="Edit budgets" onPress={() => setEditing(true)} />}>Categories</H2>
