@@ -102,6 +102,9 @@ export async function signOut() {
   await fetch(`${API_URL}/api/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${tk}` } }).catch(() => {});
 }
 
+/** Ends every other phone's sign-in to this account, for example after losing one. */
+export const signOutOthers = () => api<{ ok: true; ended: number }>('POST', '/api/auth/logout-others');
+
 /** Deletes the account and all of its data, then starts fresh. */
 export async function deleteAccount() {
   await api('DELETE', '/api/account');

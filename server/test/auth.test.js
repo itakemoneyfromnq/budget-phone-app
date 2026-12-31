@@ -18,7 +18,7 @@ const api = async (method, path, body, tk) => {
 };
 const newDevice = async () => (await api('POST', '/api/users')).body.token;
 const signIn = async (email, tk) => {
-  const start = await api('POST', '/api/auth/start', { email });
+  const start = await api('POST', '/api/auth/start', { email }, tk);
   assert.equal(start.status, 200);
   return (await api('POST', '/api/auth/verify', { email, code: start.body.devCode }, tk)).body;
 };

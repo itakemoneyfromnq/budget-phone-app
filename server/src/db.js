@@ -59,6 +59,14 @@ export function openDb(file = process.env.DB_FILE || 'budget.db') {
   if (!db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'login')) {
     db.exec('ALTER TABLE items ADD COLUMN login TEXT');
   }
+  // Which phone asked for a sign-in code: only that phone can use it.
+  if (!db.prepare('PRAGMA table_info(login_codes)').all().some((c) => c.name === 'requester')) {
+    db.exec("ALTER TABLE login_codes ADD COLUMN requester TEXT NOT NULL DEFAULT ''");
+  }
+  // Which sign-in turned on notifications, so signing out turns them off. Empty for phones from before this was kept.
+  if (!db.prepare('PRAGMA table_info(push_tokens)').all().some((c) => c.name === 'session')) {
+    db.exec('ALTER TABLE push_tokens ADD COLUMN session TEXT');
+  }
   // Whether the person chose this category themselves, instead of the bank's label or what Pinch learned.
   if (!db.prepare('PRAGMA table_info(transactions)').all().some((c) => c.name === 'picked')) learnFromHistory(db);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email) WHERE email IS NOT NULL');

@@ -1,18 +1,18 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import { openDb, newId, decrypt } from './db.js';
+import { openDb, newId, decrypt, hashToken } from './db.js';
 import { mayLinkBank, plaid, plaidMode, queueMockPurchase } from './plaid.js';
 import { checkReceipts, notify } from './push.js';
 import { privacyPage } from './privacy.js';
 import { verifyPlaidWebhook } from './webhook.js';
-import { startLogin, verifyLogin, logout, deleteAccount } from './auth.js';
-import { limit } from './limits.js';
+import { startLogin, verifyLogin, logout, logoutOthers, deleteAccount, normalizeEmail } from './auth.js';
+import { clientAddress, limit } from './limits.js';
 import {
   createUser, userByToken, getState, listTransactions, saveCategories, checkPurchase, addTransaction, pickCategory,
   linkBank, removeBank, reconnectToken, finishReconnect, setBankLogin, syncItem, syncUser, today,
 } from './service.js';
 
-const isMonth = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+const isMonth = (m) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(m);
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
 const bad = (msg) => Object.assign(new Error(msg), { status: 400 });
 const num = (v, name) => { const n = Number(v); if (!Number.isFinite(n)) throw bad(`${name} must be a number`); return n; };
@@ -45,11 +45,15 @@ export function createApp(db = openDb()) {
   const optionalAuth = (req, _res, next) => {
     const token = (req.get('authorization') || '').replace(/^Bearer\s+/i, '');
     if (token) req.user = userByToken(db, token) || undefined;
+    req.token = token;
     next();
   };
   // Tighter limits where calls cost money, send email or allow guessing.
   const tooManySignIns = 'Too many sign-in attempts. Try again later.';
   const limitCodes = limit({ max: 20, minutes: 60, message: tooManySignIns }); // on top of the per-email limit
+  const limitCodesDaily = limit({ max: 25, minutes: 24 * 60, message: tooManySignIns });
+  // One network can't use up all the codes an email may get in a day (see auth.js).
+  const limitCodesPerEmail = limit({ max: 8, minutes: 24 * 60, key: (req) => `${clientAddress(req)} ${normalizeEmail(req.body?.email)}`, message: tooManySignIns });
   const limitVerify = limit({ max: 60, minutes: 60, message: tooManySignIns });
   const limitNewAccounts = limit({ max: 60, minutes: 60, message: 'Too many new accounts from this network. Try again later.' });
   const limitBank = limit({ max: 60, minutes: 60, key: (req) => req.user.id, message: 'Too many bank requests. Try again in an hour.' });
@@ -62,17 +66,20 @@ export function createApp(db = openDb()) {
   app.post('/api/users', limitNewAccounts, (_req, res) => res.status(201).json({ token: createUser(db).token }));
 
   // ---------- email sign-in ----------
-  app.post('/api/auth/start', limitCodes, wrap(async (req, res) => {
-    const r = await startLogin(db, (req.body || {}).email);
+  app.post('/api/auth/start', limitCodes, limitCodesDaily, limitCodesPerEmail, optionalAuth, wrap(async (req, res) => {
+    const r = await startLogin(db, (req.body || {}).email, req.user?.id);
     res.json({ ok: true, email: r.email, devCode: r.devCode });
   }));
   app.post('/api/auth/verify', limitVerify, optionalAuth, (req, res) => {
     const { email, code } = req.body || {};
-    res.json(verifyLogin(db, email, code, req.user));
+    res.json(verifyLogin(db, email, code, req.user, req.token));
   });
   app.post('/api/auth/logout', auth, (req, res) => {
-    logout(db, req.token);
+    logout(db, req.user.id, req.token);
     res.json({ ok: true });
+  });
+  app.post('/api/auth/logout-others', auth, (req, res) => {
+    res.json({ ok: true, ended: logoutOthers(db, req.user.id, req.token) });
   });
   app.delete('/api/account', auth, wrap(async (req, res) => {
     await deleteAccount(db, req.user.id);
@@ -127,6 +134,7 @@ export function createApp(db = openDb()) {
     const { name, target, saved = 0, date = null } = req.body || {};
     if (!String(name || '').trim() || !(num(target, 'target') > 0)) throw bad('Send a name and a goal amount');
     if (date && !isDate(date)) throw bad('Bad date');
+    if (db.prepare('SELECT COUNT(*) AS n FROM goals WHERE user_id = ?').get(req.user.id).n >= 100) throw bad('You can have up to 100 goals. Delete one first.');
     const id = newId();
     db.prepare('INSERT INTO goals (id, user_id, name, target, saved, date, created) VALUES (?,?,?,?,?,?,?)')
       .run(id, req.user.id, String(name).trim().slice(0, 60), num(target, 'target'), Math.max(0, num(saved, 'saved')), date, Date.now());
@@ -165,8 +173,11 @@ export function createApp(db = openDb()) {
 
   app.post('/api/push-token', auth, (req, res) => {
     const { token } = req.body || {};
-    if (!/^Expo(nent)?PushToken\[.+\]$/.test(String(token))) throw bad('Not an Expo push token');
-    db.prepare('INSERT OR REPLACE INTO push_tokens (token, user_id) VALUES (?,?)').run(token, req.user.id);
+    if (typeof token !== 'string' || !/^Expo(nent)?PushToken\[[^\]\s]{1,200}\]$/.test(token)) throw bad('Not an Expo push token');
+    db.prepare('INSERT OR REPLACE INTO push_tokens (token, user_id, session) VALUES (?,?,?)').run(token, req.user.id, hashToken(req.token));
+    // The newest phones win, so one account can't pile up addresses.
+    db.prepare('DELETE FROM push_tokens WHERE user_id = ? AND token NOT IN (SELECT token FROM push_tokens WHERE user_id = ? ORDER BY rowid DESC LIMIT 10)')
+      .run(req.user.id, req.user.id);
     res.json({ ok: true });
   });
 

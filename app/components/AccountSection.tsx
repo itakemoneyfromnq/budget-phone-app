@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Banner, Btn, Field, H2, P, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import { deleteAccount, finishSignIn, signOut, startSignIn } from '@/lib/api';
+import { deleteAccount, finishSignIn, signOut, signOutOthers, startSignIn } from '@/lib/api';
 
 // Account part of the Settings tab: sign in with an emailed code, sign out, delete the account.
 export function AccountSection() {
@@ -29,6 +29,10 @@ export function AccountSection() {
           <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{email}</Text>
           <P soft>Your budget is saved to this email. Sign in with it on any phone to see the same numbers.</P>
           <Btn kind="ghost" title="Sign out" onPress={async () => { await signOut(); await refresh(); setNote({ tone: 'green', text: 'Signed out. Sign in again to get your budget back.' }); }} />
+          <Btn kind="ghost" title="Sign out my other phones" onPress={async () => {
+            try { await signOutOthers(); setNote({ tone: 'green', text: 'Every other phone is signed out. If alerts stop on this phone, turn them on again below.' }); }
+            catch (e: any) { setNote({ tone: 'over', text: e.message }); }
+          }} />
           {confirmDelete ? (
             <View style={{ gap: 10 }}>
               <Banner tone="over">This deletes your budget, goals, history and bank connections for good. It can't be undone.</Banner>

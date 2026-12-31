@@ -15,9 +15,13 @@ export function pushMessage({ kind, title, body }) {
   return { title, body };
 }
 
+const KEEP_ALERTS = 200; // the app shows the newest 30
+
 export async function notify(db, userId, { kind, title, body, txId = null }) {
   db.prepare('INSERT INTO notifications (id, user_id, kind, title, body, tx_id, created) VALUES (?,?,?,?,?,?,?)')
     .run(newId(), userId, kind, title, body, txId, Date.now());
+  db.prepare('DELETE FROM notifications WHERE user_id = ? AND rowid NOT IN (SELECT rowid FROM notifications WHERE user_id = ? ORDER BY created DESC, rowid DESC LIMIT ?)')
+    .run(userId, userId, KEEP_ALERTS);
   const tokens = db.prepare('SELECT token FROM push_tokens WHERE user_id = ?').all(userId).map((r) => r.token);
   if (!tokens.length || process.env.PUSH_DISABLED === '1') return { sent: 0 };
   try {
