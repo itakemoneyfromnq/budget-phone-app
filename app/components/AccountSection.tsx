@@ -6,11 +6,25 @@ import { NameForm } from '@/components/NameForm';
 import { RADIUS, useTheme } from '@/lib/theme';
 import { deleteAccount, finishSignIn, signOut, signOutOthers, skipName, startSignIn } from '@/lib/api';
 
+/** Shown on Settings only while signed out. `onButtonTop` reports how much of the box sits above the button,
+ *  so the page can keep just the button on screen while it scrolls. */
+export function SignInCard({ onPress, onButtonTop }: { onPress: () => void; onButtonTop: (top: number) => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ backgroundColor: t.card, borderRadius: RADIUS, borderWidth: 1, borderColor: t.line, paddingHorizontal: 15, paddingTop: 15 }}>
+      <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16, marginBottom: 10 }}>Keep your budget safe</Text>
+      <P soft>Sign in with your email so you don't lose anything if you change phones. What you've set up so far stays.</P>
+      <View style={{ paddingVertical: 10 }} onLayout={(e) => onButtonTop(e.nativeEvent.layout.y)}>
+        <Btn title="Sign in with email" onPress={onPress} />
+      </View>
+    </View>
+  );
+}
+
 // Account part of the Settings tab: sign in with an emailed code, sign out, delete the account.
-export function AccountSection() {
+export function AccountSection({ signingIn: open, setSigningIn: setOpen }: { signingIn: boolean; setSigningIn: (open: boolean) => void }) {
   const t = useTheme();
   const { state, refresh, signInLost, clearSignInLost } = useBudget();
-  const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [note, setNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
   const [editName, setEditName] = useState(false);
@@ -50,13 +64,7 @@ export function AccountSection() {
             </View>
           ) : <Btn kind="danger" title="Delete account" onPress={() => setConfirmDelete(true)} />}
         </View>
-      ) : (
-        <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
-          <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16 }}>Keep your budget safe</Text>
-          <P soft>Sign in with your email so you don't lose anything if you change phones. What you've set up so far stays.</P>
-          <Btn title="Sign in with email" onPress={() => setOpen(true)} />
-        </View>
-      )}
+      ) : null}
       {editName ? (
         <Sheet visible onClose={() => setEditName(false)} title="Your name">
           <NameForm initial={{ first: firstName ?? '', last: lastName ?? '' }} cancelTitle="Cancel" onCancel={() => setEditName(false)}

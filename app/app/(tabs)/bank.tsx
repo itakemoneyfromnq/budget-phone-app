@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Linking, Platform, Switch, Text, View } from 'react-native';
-import { AccountSection } from '@/components/AccountSection';
+import { AccountSection, SignInCard } from '@/components/AccountSection';
 import { Banner, Btn, Chips, Field, Group, H2, Header, P, Screen } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { BRAND, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
@@ -17,6 +17,8 @@ export default function BankScreen() {
   const [pushNote, setPushNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [tryAmt, setTryAmt] = useState('60');
+  const [signingIn, setSigningIn] = useState(false);
+  const [buttonTop, setButtonTop] = useState(0);
 
   const mock = st?.plaidMode === 'mock';
   const connect = async () => {
@@ -77,8 +79,9 @@ export default function BankScreen() {
   };
 
   return (
-    <Screen header={<Header title="Settings" months={false} />}>
-      <AccountSection />
+    <Screen header={<Header title="Settings" months={false} />} stickyTop={buttonTop}
+      sticky={st && !st.account.email ? <SignInCard onPress={() => setSigningIn(true)} onButtonTop={setButtonTop} /> : null}>
+      <AccountSection signingIn={signingIn} setSigningIn={setSigningIn} />
       {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
       {mock ? <Banner tone="green">Test mode: the server is using a pretend bank with sample transactions. Add Plaid keys to the server to connect real banks.</Banner> : null}
 

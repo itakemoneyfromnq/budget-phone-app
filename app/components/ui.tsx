@@ -109,12 +109,14 @@ export function Notice({ icon, title, detail, alarm, onPress }: { icon: keyof ty
 }
 
 /** The first box slides up over the header's bottom edge. `sticky` is a first box that stops below the clock
- *  when the page scrolls, and stays there unchanged while the rest slides under it. */
-export function Screen({ children, header, sticky }: { children: ReactNode; header?: ReactNode; sticky?: ReactNode }) {
+ *  when the page scrolls, and stays there unchanged while the rest slides under it. `stickyTop` is how much of
+ *  the box's top scrolls away first, so only the part below it stays. */
+export function Screen({ children, header, sticky, stickyTop = 0 }: { children: ReactNode; header?: ReactNode; sticky?: ReactNode; stickyTop?: number }) {
   const t = useTheme();
   const { loading, refresh, error, state } = useBudget();
   const insets = useSafeAreaInsets();
   const [y] = useState(() => new Animated.Value(0));
+  const stop = HEADER + stickyTop;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Animated.ScrollView
@@ -126,7 +128,7 @@ export function Screen({ children, header, sticky }: { children: ReactNode; head
         {header}
         {sticky ? (
           <Animated.View style={{ zIndex: 1, marginTop: -OVERLAP, marginHorizontal: GUTTER, marginBottom: 12,
-            transform: [{ translateY: y.interpolate({ inputRange: [0, HEADER, HEADER + 1], outputRange: [0, 0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' }) }] }}>
+            transform: [{ translateY: y.interpolate({ inputRange: [0, stop, stop + 1], outputRange: [0, 0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' }) }] }}>
             {sticky}
           </Animated.View>
         ) : null}
