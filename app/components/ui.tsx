@@ -1,8 +1,8 @@
 // Pinch's look: neutral greys, one green, and simple line icons.
-import { Children, ReactNode } from 'react';
+import { Children, ReactNode, useState } from 'react';
 import { SymbolView, SymbolViewProps } from 'expo-symbols';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView,
+  ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView,
   StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,7 +55,7 @@ export function Header({ top, title, months = true }: { top?: ReactNode; title?:
     </Pressable>
   );
   return (
-    <View style={{ backgroundColor: BRAND.bright, paddingTop: insets.top + 16, paddingBottom: OVERLAP + 20, minHeight: insets.top + OVERLAP + 80, paddingHorizontal: GUTTER, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View style={{ backgroundColor: BRAND.bright, paddingTop: insets.top + 16, paddingBottom: OVERLAP + 20, minHeight: insets.top + OVERLAP + HEADER, paddingHorizontal: GUTTER, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       {/* Green, not the page's colour, above the header when the page is pulled down to refresh. */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: -1000, height: 1000, backgroundColor: BRAND.bright }} />
       <View style={{ flex: 1 }}>{top ?? <Text accessibilityRole="header" style={{ color: '#000', fontSize: 20, fontWeight: '700' }}>{title}</Text>}</View>
@@ -68,6 +68,7 @@ export function Header({ top, title, months = true }: { top?: ReactNode; title?:
   );
 }
 export const OVERLAP = 28;
+const HEADER = 80; // height of the band above the first box, not counting the clock's strip
 
 /** Rows in one box, with a thin line between them. */
 export function Group({ children, style }: { children: ReactNode; style?: ViewStyle }) {
@@ -107,14 +108,18 @@ export function Notice({ icon, title, detail, alarm, onPress }: { icon: keyof ty
   );
 }
 
-/** The first child slides up over the header's bottom edge. `flat` turns that off for a header that brings its own box. */
-export function Screen({ children, header, flat }: { children: ReactNode; header?: ReactNode; flat?: boolean }) {
+/** The first child slides up over the header's bottom edge. `flat` turns that off for a header that brings its own box.
+ *  `pinned` appears at the top once that first box starts to scroll away, and stays there. */
+export function Screen({ children, header, flat, pinned }: { children: ReactNode; header?: ReactNode; flat?: boolean; pinned?: ReactNode }) {
   const t = useTheme();
   const { loading, refresh, error, state } = useBudget();
   const insets = useSafeAreaInsets();
+  const [y] = useState(() => new Animated.Value(0));
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: Platform.OS !== 'web' })}
+        scrollEventThrottle={16}
         style={{ flex: 1, backgroundColor: t.bg }}
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={loading && !!state} onRefresh={refresh} tintColor={BRAND.dark} />}>
@@ -124,7 +129,14 @@ export function Screen({ children, header, flat }: { children: ReactNode; header
           {!state && !error ? <ActivityIndicator style={{ marginTop: 40 + OVERLAP }} /> : null}
           {state ? children : null}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+      {pinned ? (
+        <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', top: insets.top, left: 0, right: 0, paddingHorizontal: GUTTER + 16, paddingVertical: 12, backgroundColor: t.card, borderBottomWidth: 1, borderBottomColor: t.line,
+            opacity: y.interpolate({ inputRange: [HEADER, HEADER + 30], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
+          {pinned}
+        </Animated.View>
+      ) : null}
       {/* The header scrolls away with the page; this strip stays so the clock and battery can always be read. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: BRAND.bright }} />
     </View>

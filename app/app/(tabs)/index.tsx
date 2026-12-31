@@ -54,6 +54,18 @@ export default function BudgetScreen() {
     </>
   );
 
+  // The short version of the summary card, for when the card itself has scrolled away.
+  const pinned = st ? (
+    <>
+      <View style={[s.row, { alignItems: 'baseline', marginBottom: 8 }]}>
+        <Text style={{ color: t.soft, fontSize: 15 }}>{left < 0 ? 'Over budget by' : 'Left to spend'}</Text>
+        <Text style={{ color: left < 0 ? t.over : t.ink, fontSize: 20, ...NUM }}>{money(Math.abs(left))}</Text>
+      </View>
+      <Bar value={st.spending} max={st.budget} over={left < 0} height={4} />
+      {status ? <Text style={{ color: t.soft, fontSize: 13, marginTop: 7 }}>{status}</Text> : null}
+    </>
+  ) : null;
+
   // Kept in one box, so a page with several things to say still looks calm.
   const notices = st ? [
     needsLogin ? <Notice key="login" icon="bank" alarm title={`Reconnect ${needsLogin.institution}`} onPress={openBank}
@@ -65,7 +77,7 @@ export default function BudgetScreen() {
   ].filter(Boolean) : [];
 
   return (
-    <Screen header={header} flat>
+    <Screen header={header} flat pinned={pinned}>
       {focused && !editing ? <AskName /> : null}
       {notices.length ? <Group style={{ marginTop: 12 }}>{notices}</Group> : null}
 
