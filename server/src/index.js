@@ -9,7 +9,7 @@ import { startLogin, verifyLogin, logout, logoutOthers, deleteAccount, normalize
 import { clientAddress, limit } from './limits.js';
 import {
   createUser, userByToken, getState, listTransactions, saveCategories, checkPurchase, addTransaction, pickCategory,
-  linkBank, removeBank, reconnectToken, finishReconnect, setBankLogin, syncItem, syncUser, today, saveName, skipName,
+  linkBank, removeBank, reconnectToken, finishReconnect, setBankLogin, syncItem, syncOnOpen, syncOverdue, syncUser, today, saveName, skipName,
 } from './service.js';
 
 const isMonth = (m) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(m);
@@ -92,11 +92,15 @@ export function createApp(db = openDb()) {
     res.json({ ok: true, ...saveName(db, req.user.id, req.body || {}) });
   });
 
-  app.get('/api/state', auth, (req, res) => {
+  app.get('/api/state', auth, wrap(async (req, res) => {
     const month = req.query.month || today().slice(0, 7);
     if (!isMonth(month)) throw bad('month must look like 2026-12');
+    // Look for new purchases first, but don't keep the app waiting on a slow bank.
+    let timer;
+    await Promise.race([syncOnOpen(db, req.user.id), new Promise((r) => { timer = setTimeout(r, 4000); })]);
+    clearTimeout(timer);
     res.json({ ...getState(db, req.user.id, month), plaidMode });
-  });
+  }));
 
   app.put('/api/categories', auth, (req, res) => {
     const { month, categories } = req.body || {};
@@ -234,7 +238,11 @@ export function createApp(db = openDb()) {
     const { webhook_type: type, webhook_code: code, item_id: itemId } = req.body || {};
     res.json({ ok: true });
     if (type === 'TRANSACTIONS' && ['SYNC_UPDATES_AVAILABLE', 'DEFAULT_UPDATE', 'INITIAL_UPDATE', 'HISTORICAL_UPDATE'].includes(code)) {
-      syncItem(db, itemId).catch((e) => console.error('Webhook sync failed:', e.message));
+      syncItem(db, itemId).catch((e) => {
+        console.error('Webhook sync failed:', e.message);
+        // Plaid won't send this notice again, so make the next timed check pick it up.
+        db.prepare('UPDATE items SET checked = 0 WHERE id = ?').run(itemId);
+      });
     }
     if (type === 'ITEM') {
       const login = code === 'ERROR' && req.body.error?.error_code === 'ITEM_LOGIN_REQUIRED' ? 'expired'
@@ -275,5 +283,9 @@ export function createApp(db = openDb()) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 4000;
-  createApp().listen(port, () => console.log(`Pinch server on http://localhost:${port} (bank: ${plaidMode})`));
+  const db = openDb();
+  const check = () => syncOverdue(db).catch((e) => console.error('Timed check failed:', e.message));
+  check();
+  setInterval(check, 30 * 60_000);
+  createApp(db).listen(port, () => console.log(`Pinch server on http://localhost:${port} (bank: ${plaidMode})`));
 }

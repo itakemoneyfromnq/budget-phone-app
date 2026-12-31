@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.PLAID_ENV = 'sandbox';
+process.env.PLAID_REFRESH = 'off';
 process.env.PUSH_DISABLED = '1';
 const { openDb, encrypt } = await import('../src/db.js');
 const { plaid } = await import('../src/plaid.js');

@@ -20,7 +20,9 @@ export type State = {
   stores?: { name: string; categoryId: string }[];
   history: { month: string; income: number; spending: number; budget: number }[];
   accounts: { id: string; name: string; mask: string; type: string; subtype: string; balance: number | null; institution: string }[];
-  banks: { id: string; institution: string; created: number; login?: 'expired' | 'expiring' | null }[];
+  banks: { id: string; institution: string; created: number; login?: 'expired' | 'expiring' | null;
+    /** When the bank last handed over purchases, in milliseconds. */
+    bankUpdated?: number | null }[];
   notifications: { id: string; kind: string; title: string; body: string; created: number }[];
   settings: { headsUp: number; alertsOn: boolean };
   account: {
