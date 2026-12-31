@@ -13,7 +13,7 @@ export function Greeting() {
   const name = [firstName, lastName].filter(Boolean).join(' ');
   const hello = greeting(new Date().getHours());
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={name ? `${hello}, ${name}` : hello} style={{ marginTop: 4, marginBottom: 18 }}>
+    <View accessible accessibilityRole="header" accessibilityLabel={name ? `${hello}, ${name}` : hello}>
       {name ? <Text style={{ color: '#000', fontSize: 15 }}>{hello}</Text> : null}
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: '#000', fontSize: 20, fontWeight: '700' }}>{name || hello}</Text>
     </View>
