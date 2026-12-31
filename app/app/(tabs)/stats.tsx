@@ -59,12 +59,12 @@ export default function StatsScreen() {
       <H2 right={<P soft>{st.spending ? `${money(st.spending, 0)} spent` : ''}</P>}>Where it went</H2>
       {!shares.length ? <P soft>Nothing spent in {monthName(month)} yet.</P> : (
         <>
-          <View style={{ flexDirection: 'row', height: 20, backgroundColor: t.card, marginBottom: 6 }}>
+          <View style={{ flexDirection: 'row', height: 20, borderRadius: 10, overflow: 'hidden', backgroundColor: t.card, marginBottom: 6 }}>
             {shares.map((x) => <View key={x.id} style={{ width: `${(x.v / st.spending) * 100}%`, backgroundColor: color[x.id] || '#9aa39e' }} />)}
           </View>
           {shares.map((x) => (
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
-              <View style={{ width: 14, height: 14, backgroundColor: color[x.id] || '#9aa39e' }} />
+              <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color[x.id] || '#9aa39e' }} />
               <Text style={{ flex: 1, color: t.ink, fontSize: 15 }}>{x.name}</Text>
               <Text style={{ color: t.ink, fontSize: 15, ...NUM }}>{money(x.v, 0)}</Text>
               <Text style={{ color: t.soft, width: 40, textAlign: 'right', fontSize: 14, ...NUM_SOFT }}>{Math.round((x.v / st.spending) * 100)}%</Text>

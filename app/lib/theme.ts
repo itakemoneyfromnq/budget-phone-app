@@ -39,7 +39,8 @@ const dark: typeof light = {
 export type Theme = typeof light;
 export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);
 
-/** Corners are nearly square everywhere. Bars and chart blocks are fully square. */
+/** Corners are nearly square everywhere. Bars and chart blocks are fully square,
+ *  except Where it went on Stats, which is round by request. */
 export const RADIUS = 4;
 /** Space between the edge of the screen and everything on it. */
 export const GUTTER = 20;
