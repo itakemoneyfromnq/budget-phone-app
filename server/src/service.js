@@ -24,9 +24,17 @@ export function createUser(db, email = null) {
   return { id, token };
 }
 
+// A sign-in that hasn't been used for this long ends. Accounts without an email have no way back in, so theirs don't.
+const SESSION_DAYS = 90;
+
 export function userByToken(db, token) {
   const h = hashToken(token);
-  const user = db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').get(h);
+  const user = db.prepare('SELECT u.*, s.last_used AS seen FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').get(h);
+  if (user?.email && user.seen < Date.now() - SESSION_DAYS * 86400_000) {
+    db.prepare('DELETE FROM push_tokens WHERE session = ?').run(h);
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(h);
+    return undefined;
+  }
   if (user) db.prepare('UPDATE sessions SET last_used = ? WHERE token_hash = ?').run(Date.now(), h);
   return user;
 }
@@ -147,7 +155,7 @@ export function saveCategories(db, userId, month, list) {
       }
     } else {
       id = newId();
-      db.prepare('INSERT INTO categories (id, user_id, name, ord, match) VALUES (?,?,?,?,?)').run(id, userId, name, i, JSON.stringify(c.match || []));
+      db.prepare('INSERT INTO categories (id, user_id, name, ord, match) VALUES (?,?,?,?,?)').run(id, userId, name, i, '[]');
       db.prepare('INSERT INTO budgets (category_id, month, amount) VALUES (?,?,?)').run(id, month, amount);
     }
     db.prepare('DELETE FROM budgets WHERE category_id = ? AND month > ?').run(id, month);
@@ -171,7 +179,11 @@ export function checkPurchase(db, userId, { categoryId, amount, date = today() }
   });
 }
 
+const MAX_MANUAL = 10_000;
 export function addTransaction(db, userId, { date, name, amount, categoryId }) {
+  if (db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE user_id = ? AND source = 'manual'").get(userId).n >= MAX_MANUAL) {
+    throw Object.assign(new Error('You\'ve reached the most purchases Pinch can keep by hand. Delete some old ones first.'), { status: 400 });
+  }
   const id = newId();
   const what = String(name).trim().slice(0, 120);
   const amt = round(Number(amount));
@@ -191,10 +203,19 @@ export async function linkBank(db, userId, publicToken, institution) {
   return itemId;
 }
 
+const ALREADY_GONE = new Set(['ITEM_NOT_FOUND', 'INVALID_ACCESS_TOKEN']);
 export async function removeBank(db, userId, itemId) {
   const item = db.prepare('SELECT * FROM items WHERE id = ? AND user_id = ?').get(itemId, userId);
   if (!item) return false;
-  await plaid.remove(decrypt(item.access_token)).catch(() => {});
+  try {
+    await plaid.remove(decrypt(item.access_token));
+  } catch (e) {
+    // Keep the bank here unless Plaid no longer has it, so the person knows it's still connected and can try again.
+    if (!ALREADY_GONE.has(e.code)) {
+      console.error('Bank removal failed:', e.code || e.message);
+      throw Object.assign(new Error(`Couldn't disconnect ${item.institution} just now. Try again in a few minutes.`), { status: 502, code: e.code });
+    }
+  }
   db.prepare('DELETE FROM items WHERE id = ?').run(itemId);
   return true;
 }

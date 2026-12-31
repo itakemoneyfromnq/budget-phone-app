@@ -74,7 +74,7 @@ Sign-in codes are emailed through [Resend](https://resend.com):
 1. Create a Resend account and verify the domain you'll send from.
 2. In `server/.env`, set `RESEND_API_KEY` and `EMAIL_FROM` (for example `Budget <codes@your-domain.com>`).
 
-Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_CODE=1` while testing to also show the code inside the app. Codes last 10 minutes and allow 5 wrong tries. Each email can ask for 5 codes an hour, and each network address for 20. The other limits are in `server/src/index.js`.
+Without a key, the server prints each code in its log. Set `EMAIL_DEV_RETURN_CODE=1` while testing to also show the code inside the app. Codes last 10 minutes, allow 5 wrong tries, and only work on the phone that asked for them. Each phone can ask for 5 codes an hour, each email gets at most 20 a day, and each network address can ask for 20 an hour and 25 a day. A sign-in that isn't used for 90 days ends. The other limits are in `server/src/index.js`.
 
 ## Phone notifications
 
