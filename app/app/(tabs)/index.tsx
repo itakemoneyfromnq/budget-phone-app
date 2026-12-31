@@ -24,7 +24,7 @@ export default function BudgetScreen() {
   let status = '';
   if (st) {
     if (!st.budget) status = 'Set your budgets to begin';
-    else if (left < 0) status = 'Over budget this month';
+    else if (left < 0) status = ''; // the amount above already says it
     else if (cur) status = st.spending > ((st.budget * day) / dim) * 1.1 ? 'Spending faster than planned' : 'On track this month';
     else status = month < st.today.slice(0, 7) ? 'Finished under budget' : 'Upcoming month';
   }
@@ -44,7 +44,7 @@ export default function BudgetScreen() {
             <Text style={{ color: t.soft, fontSize: 15 }}>{left < 0 ? 'Over budget by' : 'Left to spend'}</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: left < 0 ? t.over : t.ink, fontSize: 34, letterSpacing: -0.5, marginTop: 2, marginBottom: 14, ...NUM }}>{money(Math.abs(left))}</Text>
             <Bar value={st.spending} max={st.budget} over={left < 0} height={4} />
-            <Text style={{ color: t.soft, fontSize: 14, marginTop: 10 }}>{status}</Text>
+            {status ? <Text style={{ color: t.soft, fontSize: 14, marginTop: 10 }}>{status}</Text> : null}
           </View>
           <Line label="Spent" value={`${money(st.spending, 0)} of ${money(st.budget, 0)}`} />
           <Line label="Income" value={money(st.income, 0)} />
