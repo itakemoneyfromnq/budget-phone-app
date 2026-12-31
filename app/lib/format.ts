@@ -15,11 +15,14 @@ export const shiftMonth = (m: string, k: number) => {
   while (mo > 12) { mo -= 12; y++; }
   return `${y}-${pad(mo)}`;
 };
-const asDate = (m: string) => { const [y, mo, d] = m.split('-').map(Number); return new Date(y, mo - 1, d || 1); };
-export const monthName = (m: string) => asDate(m).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-export const monthShort = (m: string) => asDate(m).toLocaleDateString('en-US', { month: 'short' });
-export const dayLabel = (d: string) => asDate(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-export const daysIn = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); };
+// Read straight from the text, never through Date: on an iPhone in Alberta, Date and toLocaleDateString disagreed about
+// the time zone by an hour, so midnight on November 1 came out as October.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthOnly = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1];
+export const monthName = (m: string) => `${monthOnly(m)} ${m.slice(0, 4)}`;
+export const monthShort = (m: string) => monthOnly(m).slice(0, 3);
+export const dayLabel = (d: string) => `${monthShort(d)} ${Number(d.slice(8, 10))}`;
+export const daysIn = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).getUTCDate(); };
 export const monthsUntil = (date: string) => {
   const [y, m] = today().split('-').map(Number);
   const [y2, m2] = date.split('-').map(Number);

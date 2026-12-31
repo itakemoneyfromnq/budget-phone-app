@@ -160,10 +160,11 @@ export default function ActivityScreen() {
   );
 }
 
-// Every month up to now, newest first, starting in January of the year of the first transaction.
+// One year at a time, so no month shows twice. Every month up to now, newest first, back to January of the first transaction's year.
 function MonthSheet({ picked, onPick, onClose }: { picked: string; onPick: (m: string) => void; onClose: () => void }) {
   const t = useTheme();
   const [months, setMonths] = useState<string[] | null>(null);
+  const [year, setYear] = useState((picked || today()).slice(0, 4));
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     let stale = false;
@@ -178,20 +179,21 @@ function MonthSheet({ picked, onPick, onClose }: { picked: string; onPick: (m: s
     return () => { stale = true; };
   }, [picked]);
 
+  const years = [...new Set(months?.map((m) => m.slice(0, 4)))].reverse();
   return (
-    <Sheet visible onClose={onClose} title="Pick a month">
+    <Sheet visible onClose={onClose} title="Pick a month" footer={<Btn kind="ghost" title="Cancel" onPress={onClose} />}>
       {err ? <Banner tone="over">{err}</Banner> : null}
       {!months && !err ? <P soft>Loading…</P> : null}
+      {years.length > 1 ? <Chips value={year} options={years.map((y) => [y, y])} onChange={setYear} /> : null}
       <View>
-        {months?.map((m) => (
+        {months?.filter((m) => m.startsWith(year)).map((m) => (
           <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: m === picked }} onPress={() => onPick(m)}
-            style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: t.line }}>
+            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: t.line }}>
             <Text style={{ color: t.ink, fontSize: 16, fontWeight: m === picked ? '600' : '400' }}>{monthName(m)}</Text>
             {m === picked ? <Text style={{ color: t.green, fontSize: 18, fontWeight: '800' }}>✓</Text> : null}
           </Pressable>
         ))}
       </View>
-      <Btn kind="ghost" title="Cancel" onPress={onClose} />
     </Sheet>
   );
 }

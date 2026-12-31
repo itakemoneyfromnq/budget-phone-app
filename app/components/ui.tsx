@@ -254,7 +254,8 @@ export function Chips<T extends string>({ value, options, onChange, scroll }: { 
   );
 }
 
-export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/** `footer` stays in view under the content when the content is long enough to scroll. */
+export function Sheet({ visible, onClose, title, children, footer }: { visible: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -266,6 +267,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
             <Text style={[s.h2, { color: t.ink }]}>{title}</Text>
             {children}
           </ScrollView>
+          {footer ? <View style={{ marginTop: 14 }}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
