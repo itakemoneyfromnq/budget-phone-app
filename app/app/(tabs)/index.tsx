@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Banner, Bar, Btn, Field, H2, Header, LinkBtn, Screen, Sheet, s } from '@/components/budgetUi';
+import { AskName, Greeting } from '@/components/Greeting';
 import { P } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { BRAND, GUTTER, NUM, NUM_SOFT, RADIUS, useBudgetTheme as useTheme } from '@/lib/budgetTheme';
@@ -36,7 +37,7 @@ export default function BudgetScreen() {
 
   const header = (
     <>
-      <Header>
+      <Header top={<Greeting />}>
         <Text style={{ color: BRAND.dark, marginTop: 22, fontSize: 15 }}>Left to spend</Text>
         <Text style={{ color: left < 0 ? BRAND.alarm : BRAND.dark, fontSize: 50, letterSpacing: -1, ...NUM }}>{money(left)}</Text>
         <View style={{ height: 16, backgroundColor: 'rgba(11,59,42,0.22)', marginTop: 18, marginBottom: 8 }}>
@@ -65,6 +66,7 @@ export default function BudgetScreen() {
   return (
     <Screen header={header}>
       {focused ? <StatusBar style="dark" /> : null}
+      {focused && !editing ? <AskName /> : null}
       {needsLogin ? (
         <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
           style={[s.card, { marginTop: 18, backgroundColor: t.card, borderColor: t.over }]}>

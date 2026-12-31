@@ -10,8 +10,8 @@ import { BRAND, GUTTER, NUM_SOFT, RADIUS, useBudgetTheme as useTheme } from '@/l
 import { useBudget } from '@/lib/store';
 import { monthName, shiftMonth } from '@/lib/format';
 
-// The green band at the top, with month arrows.
-export function Header({ children }: { children?: ReactNode }) {
+// The green band at the top, with month arrows. `top` goes above the arrows.
+export function Header({ top, children }: { top?: ReactNode; children?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { month, setMonth } = useBudget();
   const arrow = (label: string, k: number, glyph: string) => (
@@ -22,6 +22,7 @@ export function Header({ children }: { children?: ReactNode }) {
   );
   return (
     <View style={{ backgroundColor: BRAND.bright, paddingTop: insets.top + 12, paddingBottom: 24, paddingHorizontal: GUTTER }}>
+      {top}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         {arrow('Previous month', -1, '‹')}
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, textAlign: 'center', color: BRAND.dark, fontWeight: '700', fontSize: 17 }}>{monthName(month)}</Text>

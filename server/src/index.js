@@ -9,7 +9,7 @@ import { startLogin, verifyLogin, logout, logoutOthers, deleteAccount, normalize
 import { clientAddress, limit } from './limits.js';
 import {
   createUser, userByToken, getState, listTransactions, saveCategories, checkPurchase, addTransaction, pickCategory,
-  linkBank, removeBank, reconnectToken, finishReconnect, setBankLogin, syncItem, syncUser, today,
+  linkBank, removeBank, reconnectToken, finishReconnect, setBankLogin, syncItem, syncUser, today, saveName, skipName,
 } from './service.js';
 
 const isMonth = (m) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(m);
@@ -85,6 +85,12 @@ export function createApp(db = openDb()) {
     await deleteAccount(db, req.user.id);
     res.json({ ok: true });
   }));
+
+  // The name the app greets the person with. { skip: true } means "not now", so the app stops asking.
+  app.put('/api/name', auth, (req, res) => {
+    if (req.body?.skip === true) { skipName(db, req.user.id); return res.json({ ok: true }); }
+    res.json({ ok: true, ...saveName(db, req.user.id, req.body || {}) });
+  });
 
   app.get('/api/state', auth, (req, res) => {
     const month = req.query.month || today().slice(0, 7);
