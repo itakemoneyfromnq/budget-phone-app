@@ -1,21 +1,21 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { Header } from '@/components/Header';
-import { Banner, Btn, Chips, Field, H2, P, Screen, Seg, Sheet } from '@/components/ui';
+import { Banner, Btn, Chips, Field, Group, H2, Header, Icon, P, Screen, Seg, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { GUTTER, NUM, RADIUS, useTheme } from '@/lib/theme';
 import { api, Tx, Warning } from '@/lib/api';
-import { dayLabel, money, monthName, parseAmount, today, UNCATEGORIZED } from '@/lib/format';
+import { dayLabel, money, monthName, parseAmount, shiftMonth, today, UNCATEGORIZED } from '@/lib/format';
 
 const PAGE = 100; // rows drawn at a time, so a long history stays quick
 
 export default function ActivityScreen() {
   const t = useTheme();
-  const { state, month, run } = useBudget();
+  const { state, month, setMonth, run } = useBudget();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState<Tx | null>(null);
+  const [choosingMonth, setChoosingMonth] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const [cat, setCat] = useState(''); // a category id, UNCATEGORIZED, or '' for everything
@@ -60,60 +60,72 @@ export default function ActivityScreen() {
       return !k || x.name.toLowerCase().includes(k) || label(g).toLowerCase().includes(k);
     });
   }, [state, everything, scope, q, cat, chosen]);
+  // One box per month.
+  const sections: [string, Tx[]][] = [];
+  for (const x of txs.slice(0, shown)) {
+    const m = x.date.slice(0, 7);
+    if (sections[sections.length - 1]?.[0] !== m) sections.push([m, []]);
+    sections[sections.length - 1][1].push(x);
+  }
   const purchases = txs.filter((x) => x.amount < 0 && !x.transfer);
   const filtered = !!chosen || !!q.trim();
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Screen header={<Header title="Activity" />}>
-        {msg ? <Banner tone="over">{msg}</Banner> : null}
-        <H2 right={<P soft>{loadingAll || !txs.length ? '' : filtered && purchases.length
-          ? `${purchases.length} ${purchases.length === 1 ? 'purchase' : 'purchases'} · ${money(purchases.reduce((a, x) => a - x.amount, 0))}`
-          : `${txs.length} ${scope === 'all' ? 'in total' : 'this month'}`}</P>}>{chosen || 'Transactions'}</H2>
+        {msg ? <View style={{ marginTop: -14, marginBottom: 12 }}><Banner tone="over">{msg}</Banner></View> : null}
         <TextInput value={q} onChangeText={setQ} placeholder="Search a store or category" placeholderTextColor={t.soft} accessibilityLabel="Search transactions"
-          style={{ minHeight: 48, borderWidth: 1.5, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: t.ink, marginBottom: 12 }} />
+          style={{ minHeight: 48, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, borderRadius: RADIUS, paddingHorizontal: 14, fontSize: 16, color: t.ink, marginBottom: 12 }} />
         {state ? (
           <View style={{ gap: 12, marginBottom: 6 }}>
             <Chips scroll value={chosen ? cat : 'everything'} onChange={(id) => setCat(id === 'everything' ? '' : id)}
               options={[['everything', 'All'], ...state.categories.map((c) => [c.id, c.name] as [string, string]), [UNCATEGORIZED, 'Uncategorized']]} />
-            <Seg value={scope} options={[['month', monthName(month)], ['all', 'All months']]} onChange={setScope} />
+            <Seg value={scope} options={[['month', `${monthName(month)} ▾`], ['all', 'All months']]}
+              onChange={(v) => (v === 'month' ? setChoosingMonth(true) : setScope('all'))} />
           </View>
         ) : null}
+        <H2 right={<P soft>{loadingAll || !txs.length ? '' : filtered && purchases.length
+          ? `${purchases.length} ${purchases.length === 1 ? 'purchase' : 'purchases'} · ${money(purchases.reduce((a, x) => a - x.amount, 0))}`
+          : `${txs.length} ${scope === 'all' ? 'in total' : 'this month'}`}</P>}>{chosen || 'Transactions'}</H2>
         {loadingAll ? <P soft style={{ marginTop: 10 }}>Loading every month…</P> : null}
         {scope === 'month' && !filtered && !state?.transactions.length ? (
-          <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 22, marginTop: 8 }}>
-            <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17, textAlign: 'center' }}>Nothing in {monthName(month)} yet</Text>
-            <P soft style={{ textAlign: 'center', marginTop: 6 }}>Connect your bank in the Bank tab, or tap + Add.</P>
+          <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 22, marginTop: 8 }}>
+            <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16, textAlign: 'center' }}>Nothing in {monthName(month)}{state?.banks.length ? '' : ' yet'}</Text>
+            <P soft style={{ textAlign: 'center', marginTop: 6 }}>{state?.banks.length ? 'No purchases or income in this month.' : 'Connect your bank in Settings, or tap + Add.'}</P>
           </View>
         ) : null}
-        {txs.slice(0, shown).map((x, i) => (
-          <Fragment key={x.id}>
-          {scope === 'all' && x.date.slice(0, 7) !== txs[i - 1]?.date.slice(0, 7)
-            ? <Text style={{ color: t.soft, fontWeight: '700', fontSize: 14, marginTop: 18 }}>{monthName(x.date.slice(0, 7))}</Text> : null}
-          <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line, gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-              <Text numberOfLines={1} style={{ flex: 1, color: t.ink, fontWeight: '700', fontSize: 16 }}>{x.name}</Text>
-              <Text style={{ color: x.amount > 0 ? t.green : t.ink, fontWeight: '800', fontSize: 16 }}>{x.amount > 0 ? '+' : ''}{money(x.amount)}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Text style={{ color: t.soft, fontSize: 14 }}>{dayLabel(x.date)}{x.pending ? ' · Pending' : ''}{x.source === 'plaid' ? ' · Bank' : ''}</Text>
-              {x.transfer && x.amount > 0 ? <Text style={{ color: t.soft, fontSize: 14 }}>· Transfer (not counted)</Text>
-                : x.amount < 0 ? (
-                  <Pressable accessibilityRole="button" onPress={() => setPicking(x)}
-                    style={{ borderWidth: 1.5, borderColor: t.line, borderRadius: 8, paddingHorizontal: 10, minHeight: 34, justifyContent: 'center' }}>
-                    <Text style={{ color: x.transfer ? t.soft : catName(x.categoryId) ? t.ink : t.over, fontSize: 14 }}>
-                      {x.transfer ? 'Transfer (not counted)' : catName(x.categoryId) || 'Pick a category'} ▾
-                    </Text>
-                  </Pressable>
-                ) : <Text style={{ color: t.soft, fontSize: 14 }}>· Income</Text>}
-              {x.source === 'manual' ? (
-                <Pressable accessibilityLabel={`Delete ${x.name}`} onPress={async () => setMsg(await run('DELETE', `/api/transactions/${x.id}`))} style={{ marginLeft: 'auto', padding: 8 }}>
-                  <Text style={{ color: t.soft, fontSize: 18 }}>×</Text>
-                </Pressable>
-              ) : null}
-            </View>
+        {sections.map(([m, list]) => (
+          <View key={m} style={{ marginTop: scope === 'all' ? 8 : 0 }}>
+            {scope === 'all' ? <Text style={{ color: t.soft, fontWeight: '600', fontSize: 14, marginBottom: 8 }}>{monthName(m)}</Text> : null}
+            <Group>
+              {list.map((x) => (
+                <View key={x.id} style={{ paddingTop: 13, paddingBottom: 7 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+                    <Text numberOfLines={1} style={{ flex: 1, color: t.ink, fontWeight: '600', fontSize: 16 }}>{x.name}</Text>
+                    <Text style={{ color: x.amount > 0 ? t.green : t.ink, fontSize: 16, ...NUM }}>{x.amount > 0 ? '+' : ''}{money(x.amount)}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 36 }}>
+                    <Text style={{ color: t.soft, fontSize: 14 }}>{dayLabel(x.date)}{x.pending ? ' · Pending' : ''}{x.source === 'plaid' ? ' · Bank' : ''}</Text>
+                    <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                      {x.transfer && x.amount > 0 ? <Text style={{ color: t.soft, fontSize: 14 }}>Transfer (not counted)</Text>
+                        : x.amount < 0 ? (
+                          <Pressable accessibilityRole="button" hitSlop={4} onPress={() => setPicking(x)} style={{ minHeight: 36, justifyContent: 'center' }}>
+                            <Text style={{ color: x.transfer ? t.soft : t.green, fontSize: 14, fontWeight: catName(x.categoryId) || x.transfer ? '400' : '600' }}>
+                              {x.transfer ? 'Transfer (not counted)' : catName(x.categoryId) || 'Pick a category'} ▾
+                            </Text>
+                          </Pressable>
+                        ) : <Text style={{ color: t.soft, fontSize: 14 }}>Income</Text>}
+                      {x.source === 'manual' ? (
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${x.name}`} hitSlop={8} onPress={async () => setMsg(await run('DELETE', `/api/transactions/${x.id}`))}>
+                          <Icon name="close" color={t.soft} size={16} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </Group>
           </View>
-          </Fragment>
         ))}
         {txs.length > shown ? <Btn kind="ghost" title="Show more" onPress={() => setShown(shown + PAGE)} style={{ marginTop: 14 }} /> : null}
         {filtered && !txs.length && !loadingAll ? (
@@ -121,12 +133,17 @@ export default function ActivityScreen() {
             {`${q.trim() ? 'No matches' : 'Nothing'}${chosen ? ` in ${chosen}` : ''}${scope === 'month' ? ` for ${monthName(month)}. Try All months.` : '.'}`}
           </P>
         ) : null}
+        <View style={{ height: 48 }} />
       </Screen>
 
-      <View style={{ position: 'absolute', right: 18, bottom: 18 }}>
-        <Btn title="+ Add" onPress={() => setAdding(true)} style={{ minHeight: 56, paddingHorizontal: 26, borderRadius: 28 }} />
+      <View style={{ position: 'absolute', right: GUTTER, bottom: 16 }}>
+        <Btn title="+ Add" onPress={() => setAdding(true)} style={{ paddingHorizontal: 22 }} />
       </View>
 
+      {choosingMonth ? (
+        <MonthSheet picked={scope === 'month' ? month : ''} onClose={() => setChoosingMonth(false)}
+          onPick={(m) => { setMonth(m); setScope('month'); setChoosingMonth(false); }} />
+      ) : null}
       {adding ? <AddSheet onClose={() => setAdding(false)} /> : null}
       {picking && state ? (
         <Sheet visible onClose={() => setPicking(null)} title={picking.name}>
@@ -140,6 +157,42 @@ export default function ActivityScreen() {
         </Sheet>
       ) : null}
     </View>
+  );
+}
+
+// Every month up to now, newest first, starting in January of the year of the first transaction.
+function MonthSheet({ picked, onPick, onClose }: { picked: string; onPick: (m: string) => void; onClose: () => void }) {
+  const t = useTheme();
+  const [months, setMonths] = useState<string[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let stale = false;
+    api<{ transactions: Tx[] }>('GET', '/api/transactions').then((r) => {
+      if (stale) return;
+      const known = [today().slice(0, 7), ...r.transactions.map((x) => x.date.slice(0, 7)), ...(picked ? [picked] : [])].sort();
+      const list = [known[known.length - 1]];
+      const first = `${known[0].slice(0, 4)}-01`;
+      while (list[list.length - 1] > first) list.push(shiftMonth(list[list.length - 1], -1));
+      setMonths(list);
+    }).catch((e) => { if (!stale) setErr(e.message); });
+    return () => { stale = true; };
+  }, [picked]);
+
+  return (
+    <Sheet visible onClose={onClose} title="Pick a month">
+      {err ? <Banner tone="over">{err}</Banner> : null}
+      {!months && !err ? <P soft>Loading…</P> : null}
+      <View>
+        {months?.map((m) => (
+          <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: m === picked }} onPress={() => onPick(m)}
+            style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: t.line }}>
+            <Text style={{ color: t.ink, fontSize: 16, fontWeight: m === picked ? '600' : '400' }}>{monthName(m)}</Text>
+            {m === picked ? <Text style={{ color: t.green, fontSize: 18, fontWeight: '800' }}>✓</Text> : null}
+          </Pressable>
+        ))}
+      </View>
+      <Btn kind="ghost" title="Cancel" onPress={onClose} />
+    </Sheet>
   );
 }
 
@@ -206,7 +259,7 @@ function AddSheet({ onClose }: { onClose: () => void }) {
           <Chips value={cat} options={state.categories.map((c) => [c.id, c.name] as [string, string])} onChange={(id) => { setCat(id); setCatPicked(true); }} />
         </View>
       ) : null}
-      {warning ? <Banner tone={over ? 'pink' : 'green'}>{over ? 'Warning: ' : ''}{warning.body}</Banner> : null}
+      {warning ? <Banner tone={over ? 'over' : 'green'}>{over ? 'Warning: ' : ''}{warning.body}</Banner> : null}
       {err ? <Banner tone="over">{err}</Banner> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Btn kind="ghost" title="Cancel" onPress={onClose} style={{ flex: 1 }} />

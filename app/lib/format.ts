@@ -34,3 +34,6 @@ export const parseAmount = (s: string) => {
 
 /** Stands for "no category yet" where a category id is expected. */
 export const UNCATEGORIZED = 'none';
+
+/** By the hour on the phone's clock. After midnight still counts as the evening. */
+export const greeting = (hour: number) => (hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening');

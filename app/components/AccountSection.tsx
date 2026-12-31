@@ -1,22 +1,38 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Banner, Btn, Field, H2, P, Sheet } from '@/components/ui';
+import { Banner, Btn, Field, P, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
-import { deleteAccount, finishSignIn, signOut, signOutOthers, startSignIn } from '@/lib/api';
+import { NameForm } from '@/components/NameForm';
+import { RADIUS, useTheme } from '@/lib/theme';
+import { deleteAccount, finishSignIn, signOut, signOutOthers, skipName, startSignIn } from '@/lib/api';
+
+/** Shown on Settings only while signed out. `onButtonTop` reports how much of the box sits above the button,
+ *  so the page can keep just the button on screen while it scrolls. */
+export function SignInCard({ onPress, onButtonTop }: { onPress: () => void; onButtonTop: (top: number) => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ backgroundColor: t.card, borderRadius: RADIUS, borderWidth: 1, borderColor: t.line, paddingHorizontal: 15, paddingTop: 15 }}>
+      <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16, marginBottom: 10 }}>Keep your budget safe</Text>
+      <P soft>Sign in with your email so you don't lose anything if you change phones. What you've set up so far stays.</P>
+      <View style={{ paddingVertical: 10 }} onLayout={(e) => onButtonTop(e.nativeEvent.layout.y)}>
+        <Btn title="Sign in with email" onPress={onPress} />
+      </View>
+    </View>
+  );
+}
 
 // Account part of the Settings tab: sign in with an emailed code, sign out, delete the account.
-export function AccountSection() {
+export function AccountSection({ signingIn: open, setSigningIn: setOpen }: { signingIn: boolean; setSigningIn: (open: boolean) => void }) {
   const t = useTheme();
   const { state, refresh, signInLost, clearSignInLost } = useBudget();
-  const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [note, setNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
+  const [editName, setEditName] = useState(false);
   const email = state?.account.email;
+  const { firstName, lastName } = state?.account ?? {};
 
   return (
     <>
-      <H2>Account</H2>
       {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
       {signInLost && !email ? (
         <View style={{ marginBottom: 10 }}>
@@ -24,10 +40,12 @@ export function AccountSection() {
         </View>
       ) : null}
       {email ? (
-        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
+        <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
           <P soft>Signed in as</P>
-          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{email}</Text>
+          {firstName ? <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16 }}>{firstName} {lastName}</Text> : null}
+          <Text style={{ color: t.ink, fontWeight: firstName ? '400' : '600', fontSize: firstName ? 15 : 16 }}>{email}</Text>
           <P soft>Your budget is saved to this email. Sign in with it on any phone to see the same numbers.</P>
+          <Btn kind="ghost" title={firstName ? 'Edit name' : 'Add your name'} onPress={() => setEditName(true)} />
           <Btn kind="ghost" title="Sign out" onPress={async () => { await signOut(); await refresh(); setNote({ tone: 'green', text: 'Signed out. Sign in again to get your budget back.' }); }} />
           <Btn kind="ghost" title="Sign out my other phones" onPress={async () => {
             try { await signOutOthers(); setNote({ tone: 'green', text: 'Every other phone is signed out. If alerts stop on this phone, turn them on again below.' }); }
@@ -46,13 +64,13 @@ export function AccountSection() {
             </View>
           ) : <Btn kind="danger" title="Delete account" onPress={() => setConfirmDelete(true)} />}
         </View>
-      ) : (
-        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 16, gap: 10, marginTop: note ? 10 : 0 }}>
-          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>Keep your budget safe</Text>
-          <P soft>Sign in with your email so you don't lose anything if you change phones. What you've set up so far stays.</P>
-          <Btn title="Sign in with email" onPress={() => setOpen(true)} />
-        </View>
-      )}
+      ) : null}
+      {editName ? (
+        <Sheet visible onClose={() => setEditName(false)} title="Your name">
+          <NameForm initial={{ first: firstName ?? '', last: lastName ?? '' }} cancelTitle="Cancel" onCancel={() => setEditName(false)}
+            onSaved={async () => { setEditName(false); await refresh(); }} />
+        </Sheet>
+      ) : null}
       {open ? (
         <SignInSheet
           onClose={() => setOpen(false)}
@@ -70,11 +88,12 @@ export function AccountSection() {
 }
 
 function SignInSheet({ onClose, onDone }: { onClose: () => void; onDone: (r: { email: string; switched: boolean }) => void }) {
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [step, setStep] = useState<'email' | 'code' | 'name'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [signedIn, setSignedIn] = useState<{ email: string; switched: boolean } | null>(null);
   const [devCode, setDevCode] = useState<string | undefined>();
 
   const send = async () => {
@@ -86,12 +105,23 @@ function SignInSheet({ onClose, onDone }: { onClose: () => void; onDone: (r: { e
   };
   const verify = async () => {
     setBusy(true); setErr(null);
-    try { onDone(await finishSignIn(email, code)); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    try {
+      const r = await finishSignIn(email, code);
+      if (r.askName) { setSignedIn(r); setStep('name'); } else onDone(r);
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+
+  // The person is already signed in at this step, so leaving it without a name still finishes the sign-in.
+  const notNow = async () => {
+    await skipName().catch(() => {});
+    if (signedIn) onDone(signedIn);
   };
 
   return (
-    <Sheet visible onClose={onClose} title={step === 'email' ? 'Sign in with email' : 'Check your email'}>
-      {step === 'email' ? (
+    <Sheet visible onClose={signedIn ? notNow : onClose} title={{ email: 'Sign in with email', code: 'Check your email', name: "What's your name?" }[step]}>
+      {step === 'name' && signedIn ? (
+        <NameForm cancelTitle="Not now" onCancel={notNow} onSaved={() => onDone(signedIn)} />
+      ) : step === 'email' ? (
         <>
           <P soft>We'll email you a 6-digit code. No password needed.</P>
           <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address"

@@ -24,6 +24,22 @@ export function createUser(db, email = null) {
   return { id, token };
 }
 
+// Only people who signed in are asked for a name, and only once.
+export const needsName = (user) => !!user.email && !user.first_name && !user.name_asked;
+
+const cleanName = (raw) => (typeof raw === 'string' ? raw : '').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim();
+
+export function saveName(db, userId, { firstName, lastName }) {
+  const first = cleanName(firstName);
+  const last = cleanName(lastName);
+  const bad = !first || !last ? 'Enter your first and last name' : [...first].length > 40 || [...last].length > 40 ? 'Keep each name to 40 letters or fewer' : null;
+  if (bad) throw Object.assign(new Error(bad), { status: 400 });
+  db.prepare('UPDATE users SET first_name = ?, last_name = ?, name_asked = 1 WHERE id = ?').run(first, last, userId);
+  return { firstName: first, lastName: last };
+}
+
+export const skipName = (db, userId) => { db.prepare('UPDATE users SET name_asked = 1 WHERE id = ?').run(userId); };
+
 // A sign-in that hasn't been used for this long ends. Accounts without an email have no way back in, so theirs don't.
 const SESSION_DAYS = 90;
 
@@ -107,7 +123,7 @@ export function listTransactions(db, userId, month = '') {
 }
 
 export function getState(db, userId, month = monthOf(today())) {
-  const user = db.prepare('SELECT heads_up, alerts_on, email FROM users WHERE id = ?').get(userId);
+  const user = db.prepare('SELECT heads_up, alerts_on, email, first_name, last_name, name_asked FROM users WHERE id = ?').get(userId);
   const cats = categories(db, userId);
   const totals = monthTotals(db, userId, month);
   const categoriesOut = cats.map((c) => ({ id: c.id, name: c.name, budget: budgetFor(c.budgets, month), spent: round(totals.byCat[c.id] || 0) }));
@@ -135,7 +151,7 @@ export function getState(db, userId, month = monthOf(today())) {
     banks: db.prepare('SELECT id, institution, created, login FROM items WHERE user_id = ? ORDER BY created').all(userId),
     notifications: db.prepare('SELECT id, kind, title, body, created FROM notifications WHERE user_id = ? ORDER BY created DESC LIMIT 30').all(userId),
     settings: { headsUp: user.heads_up, alertsOn: !!user.alerts_on },
-    account: { email: user.email || null },
+    account: { email: user.email || null, firstName: user.first_name || null, lastName: user.last_name || null, askName: needsName(user) },
   };
 }
 

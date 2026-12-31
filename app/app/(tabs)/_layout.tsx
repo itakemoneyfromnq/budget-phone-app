@@ -14,7 +14,7 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: t.green,
         tabBarInactiveTintColor: t.soft,
-        tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line },
+        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Budget', tabBarIcon: icon({ ios: 'house.fill', android: 'home', web: 'home' }) }} />
       <Tabs.Screen name="activity" options={{ title: 'Activity', tabBarIcon: icon({ ios: 'list.bullet.rectangle', android: 'receipt_long', web: 'receipt_long' }) }} />

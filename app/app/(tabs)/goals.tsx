@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Header } from '@/components/Header';
-import { Banner, Bar, Btn, Field, P, Screen, Seg, Sheet, s } from '@/components/ui';
+import { Banner, Bar, Btn, Field, Header, P, Screen, Seg, Sheet, s } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
+import { NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { Goal } from '@/lib/api';
 import { money, monthsUntil, parseAmount } from '@/lib/format';
 
@@ -17,14 +16,11 @@ export default function GoalsScreen() {
   const [moving, setMoving] = useState<Goal | null>(null);
 
   return (
-    <Screen header={<Header title="Savings goals" months={false}><Text style={{ color: '#fff', opacity: 0.9, marginTop: 8, fontSize: 15 }}>Pick something to save for and we'll tell you how much to put aside each month.</Text></Header>}>
-      <View style={{ marginTop: 18 }}>
-        <Btn kind="dark" title="+ New goal" onPress={() => setEdit('new')} />
-      </View>
+    <Screen header={<Header title="Savings goals" months={false} />}>
       {!state?.goals.length ? (
-        <View style={{ backgroundColor: t.card, borderRadius: 16, padding: 22, marginTop: 14 }}>
-          <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17, textAlign: 'center' }}>No savings goals yet</Text>
-          <P soft style={{ textAlign: 'center', marginTop: 6 }}>A trip, an emergency fund, a new phone: anything works.</P>
+        <View style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 22 }}>
+          <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16, textAlign: 'center' }}>No savings goals yet</Text>
+          <P soft style={{ textAlign: 'center', marginTop: 6 }}>Pick something to save for, and Pinch works out how much to put aside each month.</P>
         </View>
       ) : null}
       {state?.goals.map((g) => {
@@ -35,20 +31,21 @@ export default function GoalsScreen() {
           : g.date ? `Save ${money(left / ml, 0)} a month to reach it by ${niceDate(g.date)}.`
           : `${money(left, 0)} to go.`;
         return (
-          <View key={g.id} style={{ backgroundColor: t.card, borderRadius: 16, borderWidth: 1.5, borderColor: t.line, padding: 16, marginTop: 14, gap: 10 }}>
+          <View key={g.id} style={{ backgroundColor: t.card, borderRadius: RADIUS, padding: 16, marginBottom: 12, gap: 12 }}>
             <View style={s.row}>
-              <Text style={{ color: t.ink, fontWeight: '800', fontSize: 18, flex: 1 }} numberOfLines={1}>{g.name}</Text>
-              <Text style={{ color: t.soft }}>{money(g.saved, 0)} of {money(g.target, 0)}</Text>
+              <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16, flex: 1 }} numberOfLines={1}>{g.name}</Text>
+              <Text style={{ color: t.soft, fontSize: 15, ...NUM_SOFT }}>{money(g.saved, 0)} of {money(g.target, 0)}</Text>
             </View>
-            <Bar value={g.saved} max={g.target} height={14} />
-            <Text style={{ color: left <= 0 ? t.green : t.ink, fontWeight: left <= 0 ? '800' : '400', fontSize: 15 }}>{msg}</Text>
+            <Bar value={g.saved} max={g.target} height={4} />
+            <Text style={{ color: left <= 0 ? t.green : t.soft, fontWeight: left <= 0 ? '600' : '400', fontSize: 15 }}>{msg}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Btn title="+ Add money" onPress={() => setMoving(g)} style={{ flex: 1 }} />
+              <Btn kind="ghost" title="Add money" onPress={() => setMoving(g)} style={{ flex: 1 }} />
               <Btn kind="ghost" title="Edit" onPress={() => setEdit(g)} />
             </View>
           </View>
         );
       })}
+      {state ? <Btn title="+ New goal" onPress={() => setEdit('new')} style={{ marginTop: state.goals.length ? 4 : 12 }} /> : null}
       {edit ? <GoalSheet goal={edit === 'new' ? null : edit} onClose={() => setEdit(null)} run={run} /> : null}
       {moving ? <MoneySheet goal={moving} onClose={() => setMoving(null)} run={run} /> : null}
     </Screen>
