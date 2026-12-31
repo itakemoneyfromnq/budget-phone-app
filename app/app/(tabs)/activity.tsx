@@ -6,16 +6,17 @@ import { Banner, Btn, Chips, Field, H2, P, Screen, Seg, Sheet } from '@/componen
 import { useBudget } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { api, Tx, Warning } from '@/lib/api';
-import { dayLabel, money, monthName, parseAmount, today, UNCATEGORIZED } from '@/lib/format';
+import { dayLabel, money, monthName, parseAmount, shiftMonth, today, UNCATEGORIZED } from '@/lib/format';
 
 const PAGE = 100; // rows drawn at a time, so a long history stays quick
 
 export default function ActivityScreen() {
   const t = useTheme();
-  const { state, month, run } = useBudget();
+  const { state, month, setMonth, run } = useBudget();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState<Tx | null>(null);
+  const [choosingMonth, setChoosingMonth] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const [cat, setCat] = useState(''); // a category id, UNCATEGORIZED, or '' for everything
@@ -76,7 +77,8 @@ export default function ActivityScreen() {
           <View style={{ gap: 12, marginBottom: 6 }}>
             <Chips scroll value={chosen ? cat : 'everything'} onChange={(id) => setCat(id === 'everything' ? '' : id)}
               options={[['everything', 'All'], ...state.categories.map((c) => [c.id, c.name] as [string, string]), [UNCATEGORIZED, 'Uncategorized']]} />
-            <Seg value={scope} options={[['month', monthName(month)], ['all', 'All months']]} onChange={setScope} />
+            <Seg value={scope} options={[['month', `${monthName(month)} ▾`], ['all', 'All months']]}
+              onChange={(v) => (v === 'month' ? setChoosingMonth(true) : setScope('all'))} />
           </View>
         ) : null}
         {loadingAll ? <P soft style={{ marginTop: 10 }}>Loading every month…</P> : null}
@@ -127,6 +129,10 @@ export default function ActivityScreen() {
         <Btn title="+ Add" onPress={() => setAdding(true)} style={{ minHeight: 56, paddingHorizontal: 26, borderRadius: 28 }} />
       </View>
 
+      {choosingMonth ? (
+        <MonthSheet picked={scope === 'month' ? month : ''} onClose={() => setChoosingMonth(false)}
+          onPick={(m) => { setMonth(m); setScope('month'); setChoosingMonth(false); }} />
+      ) : null}
       {adding ? <AddSheet onClose={() => setAdding(false)} /> : null}
       {picking && state ? (
         <Sheet visible onClose={() => setPicking(null)} title={picking.name}>
@@ -140,6 +146,41 @@ export default function ActivityScreen() {
         </Sheet>
       ) : null}
     </View>
+  );
+}
+
+// Every month from the first transaction to now, newest first.
+function MonthSheet({ picked, onPick, onClose }: { picked: string; onPick: (m: string) => void; onClose: () => void }) {
+  const t = useTheme();
+  const [months, setMonths] = useState<string[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let stale = false;
+    api<{ transactions: Tx[] }>('GET', '/api/transactions').then((r) => {
+      if (stale) return;
+      const known = [today().slice(0, 7), ...r.transactions.map((x) => x.date.slice(0, 7)), ...(picked ? [picked] : [])].sort();
+      const list = [known[known.length - 1]];
+      while (list[list.length - 1] > known[0]) list.push(shiftMonth(list[list.length - 1], -1));
+      setMonths(list);
+    }).catch((e) => { if (!stale) setErr(e.message); });
+    return () => { stale = true; };
+  }, [picked]);
+
+  return (
+    <Sheet visible onClose={onClose} title="Pick a month">
+      {err ? <Banner tone="over">{err}</Banner> : null}
+      {!months && !err ? <P soft>Loading…</P> : null}
+      <View>
+        {months?.map((m) => (
+          <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: m === picked }} onPress={() => onPick(m)}
+            style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: t.line }}>
+            <Text style={{ color: t.ink, fontSize: 16, fontWeight: m === picked ? '800' : '500' }}>{monthName(m)}</Text>
+            {m === picked ? <Text style={{ color: t.green, fontSize: 18, fontWeight: '800' }}>✓</Text> : null}
+          </Pressable>
+        ))}
+      </View>
+      <Btn kind="ghost" title="Cancel" onPress={onClose} />
+    </Sheet>
   );
 }
 
