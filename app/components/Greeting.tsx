@@ -1,20 +1,21 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import * as budgetUi from '@/components/budgetUi';
 import { NameForm } from '@/components/NameForm';
 import { skipName } from '@/lib/api';
 import { greeting } from '@/lib/format';
 import { useBudget } from '@/lib/store';
 
-/** "Good morning, Sam", by the phone's clock. Without a name it's just "Good morning". */
+/** "Good morning" with the first name under it, by the phone's clock. Without a name, "Good morning" is the big line. */
 export function Greeting() {
   const { state } = useBudget();
   const name = state?.account.firstName;
+  const hello = greeting(new Date().getHours());
   return (
-    <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
-      style={{ color: '#000', fontSize: 22, fontWeight: '600', letterSpacing: -0.2, marginBottom: 12 }}>
-      {greeting(new Date().getHours())}{name ? `, ${name}` : ''}
-    </Text>
+    <View accessible accessibilityRole="header" accessibilityLabel={name ? `${hello}, ${name}` : hello} style={{ marginTop: 4, marginBottom: 18 }}>
+      {name ? <Text style={{ color: '#000', fontSize: 15 }}>{hello}</Text> : null}
+      <Text numberOfLines={1} style={{ color: '#000', fontSize: 20, fontWeight: '700' }}>{name || hello}</Text>
+    </View>
   );
 }
 
