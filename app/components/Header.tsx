@@ -11,20 +11,20 @@ export function Header({ title, children, months = true }: { title?: string; chi
   const { month, setMonth } = useBudget();
   const arrow = (label: string, k: number, glyph: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setMonth(shiftMonth(month, k))}
-      style={{ width: 44, height: 44, borderRadius: RADIUS, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700' }}>{glyph}</Text>
+      style={{ width: 44, height: 44, borderRadius: RADIUS, backgroundColor: 'rgba(11,59,42,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: BRAND.dark, fontSize: 22, fontWeight: '700' }}>{glyph}</Text>
     </Pressable>
   );
   return (
-    <View style={{ backgroundColor: BRAND.dark, paddingTop: insets.top + 12, paddingBottom: 24, paddingHorizontal: GUTTER }}>
+    <View style={{ backgroundColor: BRAND.bright, paddingTop: insets.top + 12, paddingBottom: 24, paddingHorizontal: GUTTER }}>
       {months ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {arrow('Previous month', -1, '‹')}
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, textAlign: 'center', color: '#fff', fontWeight: '700', fontSize: 17 }}>{title ? `${title} · ` : ''}{monthName(month)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, textAlign: 'center', color: BRAND.dark, fontWeight: '700', fontSize: 17 }}>{title ? `${title} · ` : ''}{monthName(month)}</Text>
           {arrow('Next month', 1, '›')}
         </View>
       ) : (
-        <Text style={{ color: '#fff', fontWeight: '800', fontSize: 28 }}>{title}</Text>
+        <Text style={{ color: BRAND.dark, fontWeight: '800', fontSize: 28 }}>{title}</Text>
       )}
       {children}
     </View>

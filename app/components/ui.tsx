@@ -4,7 +4,7 @@ import {
   StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
+import { BRAND, GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { useBudget } from '@/lib/store';
 
 export function Screen({ children, header }: { children: ReactNode; header?: ReactNode }) {
@@ -40,12 +40,12 @@ export function P({ children, soft, style }: { children: ReactNode; soft?: boole
   return <Text style={[{ color: soft ? t.soft : t.ink, fontSize: 15, lineHeight: 21 }, style]}>{children}</Text>;
 }
 
-export function Bar({ value, max, over, height = 10, color }: { value: number; max: number; over?: boolean; height?: number; color?: string }) {
+export function Bar({ value, max, over, height = 6, color }: { value: number; max: number; over?: boolean; height?: number; color?: string }) {
   const t = useTheme();
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : value > 0 ? 100 : 0;
   return (
     <View style={{ height, backgroundColor: t.line }}>
-      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: over ? t.over : color || t.green }} />
+      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: over ? t.over : color || BRAND.bright }} />
     </View>
   );
 }
@@ -54,8 +54,8 @@ export function Btn({ title, onPress, kind = 'green', disabled, style }: {
   title: string; onPress: () => void; kind?: 'green' | 'ghost' | 'danger'; disabled?: boolean; style?: ViewStyle;
 }) {
   const t = useTheme();
-  const bg = { green: t.brand, ghost: t.card, danger: t.card }[kind];
-  const fg = { green: t.onBrand, ghost: t.ink, danger: t.over }[kind];
+  const bg = { green: BRAND.bright, ghost: t.card, danger: t.card }[kind];
+  const fg = { green: BRAND.dark, ghost: t.ink, danger: t.over }[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -83,13 +83,23 @@ export function Figures({ items, columns }: { items: [label: string, value: stri
           {row.map(([label, value, note], i) => (
             <View key={label} style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 14, paddingLeft: columns > 2 ? 12 : 16, paddingRight: 8, borderLeftWidth: i ? 1 : 0, borderLeftColor: t.line }}>
               <Text style={{ color: t.soft, fontSize: 13 }}>{label}</Text>
-              <Text style={{ color: t.ink, fontSize: columns > 2 ? 20 : 22, ...NUM }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+              <Text style={{ color: t.ink, fontSize: columns > 2 ? 18 : 20, ...NUM }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
               {note == null ? null : <Text style={{ color: t.soft, fontSize: 13 }} numberOfLines={1}>{note}</Text>}
             </View>
           ))}
         </View>
       ))}
     </View>
+  );
+}
+
+/** A quiet text button, for actions that don't need a box around them. */
+export function LinkBtn({ title, onPress }: { title: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}>
+      <Text style={{ color: t.green, fontWeight: '700', fontSize: 15 }}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -111,7 +121,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       <TextInput
         placeholderTextColor={t.soft}
         {...props}
-        style={[s.input, { color: t.ink, borderColor: t.line, backgroundColor: t.bg }, props.keyboardType === 'decimal-pad' && { fontSize: 18, ...NUM_SOFT }, props.style]}
+        style={[s.input, { color: t.ink, borderColor: t.line, backgroundColor: t.bg }, props.keyboardType === 'decimal-pad' && NUM_SOFT, props.style]}
       />
     </View>
   );
@@ -123,8 +133,8 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
     <View style={[s.seg, { backgroundColor: t.card, borderColor: t.line }]}>
       {options.map(([v, label]) => (
         <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
-          style={[s.segBtn, v === value && { backgroundColor: t.brand }]}>
-          <Text style={{ fontWeight: '700', color: v === value ? t.onBrand : t.ink }}>{label}</Text>
+          style={[s.segBtn, v === value && { backgroundColor: t.selected }]}>
+          <Text style={{ fontWeight: '700', color: v === value ? t.onSelected : t.ink }}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -138,8 +148,8 @@ export function Chips<T extends string>({ value, options, onChange, scroll, colu
     <View style={{ flexDirection: 'row', flexWrap: scroll ? 'nowrap' : 'wrap', justifyContent: 'space-between', gap: 8 }}>
       {options.map(([v, label]) => (
         <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
-          style={[s.chip, !scroll && { width: columns === 1 ? '100%' : '48.5%' }, { borderColor: v === value ? t.brand : t.line, backgroundColor: v === value ? t.brand : t.bg }]}>
-          <Text style={{ color: v === value ? t.onBrand : t.ink, fontWeight: '600' }}>{label}</Text>
+          style={[s.chip, !scroll && { width: columns === 1 ? '100%' : '48.5%' }, { borderColor: v === value ? t.selected : t.line, backgroundColor: v === value ? t.selected : t.bg }]}>
+          <Text style={{ color: v === value ? t.onSelected : t.ink, fontWeight: '600' }}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -172,7 +182,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 }
 
 export const s = StyleSheet.create({
-  h2row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 28, marginBottom: 12, gap: 10 },
+  h2row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 36, marginBottom: 14, gap: 10 },
   h2: { fontSize: 22, fontWeight: '800' },
   card: { borderWidth: 1, borderRadius: RADIUS, padding: 16 },
   table: { borderWidth: 1, borderRadius: RADIUS, overflow: 'hidden' },

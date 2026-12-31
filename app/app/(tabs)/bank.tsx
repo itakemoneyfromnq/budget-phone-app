@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Linking, Platform, Switch, Text, View } from 'react-native';
 import { Header } from '@/components/Header';
 import { AccountSection } from '@/components/AccountSection';
-import { Banner, Btn, Card, Field, H2, P, Screen, Seg } from '@/components/ui';
+import { Banner, Btn, Card, Field, H2, LinkBtn, P, Screen, Seg } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { NUM_SOFT, useTheme } from '@/lib/theme';
+import { BRAND, NUM_SOFT, useTheme } from '@/lib/theme';
 import { api, API_URL } from '@/lib/api';
 import { openPlaidLink } from '@/lib/plaid';
 import { registerForPush } from '@/lib/push';
@@ -17,6 +17,7 @@ export default function BankScreen() {
   const [note, setNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
   const [pushNote, setPushNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
+  const [allAlerts, setAllAlerts] = useState(false);
   const [tryAmt, setTryAmt] = useState('60');
 
   const mock = st?.plaidMode === 'mock';
@@ -78,7 +79,7 @@ export default function BankScreen() {
   };
 
   return (
-    <Screen header={<Header title="Settings" months={false}><Text style={{ color: '#fff', opacity: 0.9, marginTop: 8, fontSize: 15 }}>Your account, your bank and your alerts.</Text></Header>}>
+    <Screen header={<Header title="Settings" months={false}><Text style={{ color: BRAND.dark, marginTop: 8, fontSize: 15 }}>Your account, your bank and your alerts.</Text></Header>}>
       <AccountSection />
       {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
       {mock ? <Banner>Test mode: the server is using a pretend bank with sample transactions. Add Plaid keys to the server to connect real banks.</Banner> : null}
@@ -90,7 +91,7 @@ export default function BankScreen() {
           {st.accounts.filter((a) => a.institution === b.institution).map((a) => (
             <View key={a.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ color: t.ink }}>{a.name} ••{a.mask}</Text>
-              <Text style={{ color: t.soft, fontSize: 16, ...NUM_SOFT }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
+              <Text style={{ color: t.soft, fontSize: 14, ...NUM_SOFT }}>{a.balance == null ? '' : (a.type === 'credit' ? 'Owed ' : '') + money(a.balance)}</Text>
             </View>
           ))}
           {b.login ? (
@@ -108,20 +109,20 @@ export default function BankScreen() {
         <Btn title={st?.banks.length ? 'Add another bank' : 'Connect your bank'} onPress={connect} disabled={busy || (Platform.OS === 'web' && !mock)} style={{ flex: 1 }} />
         {st?.banks.length ? <Btn kind="ghost" title="Refresh" onPress={sync} disabled={busy} /> : null}
       </View>
-      <P soft style={{ marginTop: 8 }}>We use Plaid to connect securely. We can see balances and transactions, never your bank password, and we can't move money.</P>
+      <P soft style={{ marginTop: 8 }}>Connected securely with Plaid. We never see your bank password and can't move money.</P>
 
       <H2>Phone alerts</H2>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Over-budget alerts</Text>
-            <P soft>A notification only when a card purchase puts a category over its budget.</P>
+            <P soft>When a card purchase puts you over a budget.</P>
           </View>
-          <Switch value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} trackColor={{ true: t.green }} accessibilityLabel="Over-budget alerts" />
+          <Switch value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} trackColor={{ true: BRAND.bright }} accessibilityLabel="Over-budget alerts" />
         </View>
         <View style={{ gap: 8, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: t.line }}>
           <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Early heads-up</Text>
-          <P soft>Get warned before you go over, when a category is nearly used up.</P>
+          <P soft>When a budget is nearly used up.</P>
           <Seg value={String(st?.settings.headsUp ?? 0.9)} options={[['0', 'Off'], ['0.75', 'At 75%'], ['0.9', 'At 90%']]}
             onChange={(v) => run('PUT', '/api/settings', { headsUp: Number(v) })} />
         </View>
@@ -129,7 +130,7 @@ export default function BankScreen() {
       <Btn title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} style={{ marginTop: 16 }} />
       {pushNote ? <Banner tone={pushNote.tone}>{pushNote.text}</Banner> : null}
       <P soft style={{ marginTop: 8 }}>
-        Phones don't let any app stop a card payment before it goes through, so alerts arrive when your bank reports the purchase: usually within minutes, sometimes a few hours.
+        Alerts come after you pay, once your bank reports it. That usually takes minutes, sometimes hours.
       </P>
 
       {mock && st?.banks.length ? (
@@ -143,8 +144,8 @@ export default function BankScreen() {
         </>
       ) : null}
 
-      <H2>Recent alerts</H2>
-      {st?.notifications.length ? st.notifications.map((n) => (
+      <H2 right={(st?.notifications.length ?? 0) > 3 ? <LinkBtn title={allAlerts ? 'Show less' : 'Show all'} onPress={() => setAllAlerts(!allAlerts)} /> : null}>Recent alerts</H2>
+      {st?.notifications.length ? st.notifications.slice(0, allAlerts ? undefined : 3).map((n) => (
         <View key={n.id} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
           <Text style={{ color: n.kind.startsWith('over') ? t.over : t.ink, fontWeight: '700' }}>{n.title}</Text>
           <P>{n.body}</P>

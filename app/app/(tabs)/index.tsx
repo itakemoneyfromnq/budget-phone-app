@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Header } from '@/components/Header';
-import { Banner, Bar, Btn, Field, H2, P, Screen, Sheet, s } from '@/components/ui';
+import { Banner, Bar, Btn, Field, H2, LinkBtn, P, Screen, Sheet, s } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { BRAND, GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { daysIn, money, monthName, parseAmount, UNCATEGORIZED } from '@/lib/format';
@@ -35,23 +35,23 @@ export default function BudgetScreen() {
   const header = (
     <>
       <Header>
-        <Text style={{ color: '#fff', opacity: 0.9, marginTop: 22, fontSize: 15 }}>Left to spend</Text>
-        <Text style={{ color: left < 0 ? '#ffd6e0' : '#fff', fontSize: 56, ...NUM }}>{money(left)}</Text>
-        <View style={{ height: 16, backgroundColor: 'rgba(255,255,255,0.18)', marginTop: 18, marginBottom: 8 }}>
-          <View style={{ width: `${st?.budget ? Math.min(100, (st.spending / st.budget) * 100) : 0}%`, height: '100%', backgroundColor: left < 0 ? '#ffd6e0' : BRAND.bright }} />
-          {cur && st?.budget ? <View style={{ position: 'absolute', left: `${(day / dim) * 100}%`, marginLeft: -3, top: -4, bottom: -4, width: 3, backgroundColor: '#fff' }} /> : null}
+        <Text style={{ color: BRAND.dark, marginTop: 22, fontSize: 15 }}>Left to spend</Text>
+        <Text style={{ color: left < 0 ? BRAND.alarm : BRAND.dark, fontSize: 50, letterSpacing: -1, ...NUM }}>{money(left)}</Text>
+        <View style={{ height: 16, backgroundColor: 'rgba(11,59,42,0.22)', marginTop: 18, marginBottom: 8 }}>
+          <View style={{ width: `${st?.budget ? Math.min(100, (st.spending / st.budget) * 100) : 0}%`, height: '100%', backgroundColor: left < 0 ? BRAND.alarm : '#fff' }} />
+          {cur && st?.budget ? <View style={{ position: 'absolute', left: `${(day / dim) * 100}%`, marginLeft: -3, top: -4, bottom: -4, width: 3, backgroundColor: BRAND.dark }} /> : null}
         </View>
         <View style={s.row}>
-          <Text style={{ color: '#fff', opacity: 0.92 }}><Text style={{ fontSize: 16, ...NUM_SOFT }}>{money(st?.spending ?? 0, 0)}</Text> spent</Text>
-          <Text style={{ color: '#fff', opacity: 0.92 }}>of <Text style={{ fontSize: 16, ...NUM_SOFT }}>{money(st?.budget ?? 0, 0)}</Text> budget</Text>
+          <Text style={{ color: BRAND.dark }}><Text style={{ fontSize: 14, ...NUM_SOFT }}>{money(st?.spending ?? 0, 0)}</Text> spent</Text>
+          <Text style={{ color: BRAND.dark }}>of <Text style={{ fontSize: 14, ...NUM_SOFT }}>{money(st?.budget ?? 0, 0)}</Text> budget</Text>
         </View>
-        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16, marginTop: 14 }}>{status || 'Loading…'}</Text>
+        <Text style={{ color: BRAND.dark, fontWeight: '700', fontSize: 16, marginTop: 14 }}>{status || 'Loading…'}</Text>
       </Header>
-      <View style={{ flexDirection: 'row', backgroundColor: BRAND.strip }}>
-        {[['Income', money(st?.income ?? 0, 0)], ['Spent', money(st?.spending ?? 0, 0)], ['Per day left', cur && st?.budget ? money(Math.max(0, left) / (dim - day + 1), 0) : '–']].map(([a, b], i) => (
-          <View key={a} style={{ flex: 1, paddingVertical: 16, paddingLeft: i ? 14 : GUTTER, paddingRight: 8, borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.14)' }}>
-            <Text style={{ color: '#fff', opacity: 0.85, fontSize: 13 }}>{a}</Text>
-            <Text style={{ color: '#fff', fontSize: 22, ...NUM }}>{b}</Text>
+      <View style={{ flexDirection: 'row', backgroundColor: t.strip }}>
+        {[['Income', money(st?.income ?? 0, 0)], ['Left per day', cur && st?.budget ? money(Math.max(0, left) / (dim - day + 1), 0) : '–']].map(([a, b], i) => (
+          <View key={a} style={{ flex: 1, paddingVertical: 16, paddingLeft: i ? 14 : GUTTER, paddingRight: 8, borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(61,204,125,0.35)' }}>
+            <Text style={{ color: t.onStrip, fontSize: 13 }}>{a}</Text>
+            <Text style={{ color: t.onStrip, fontSize: 20, ...NUM }}>{b}</Text>
           </View>
         ))}
       </View>
@@ -82,23 +82,23 @@ export default function BudgetScreen() {
           <P soft>Use your email so nothing is lost if you change phones.</P>
         </Pressable>
       ) : null}
-      {near.map((c) => (
-        <Banner key={c.id} tone={c.spent > c.budget ? 'over' : 'pink'}>
-          {c.spent > c.budget
+      {near.length ? (
+        <Banner tone={near.some((c) => c.spent > c.budget) ? 'over' : 'pink'}>
+          {near.map((c) => (c.spent > c.budget
             ? `${c.name} is ${money(c.spent - c.budget)} over budget.`
             : c.budget - c.spent < 0.5
-              ? `You've used all of your ${c.name} budget for this month.`
-              : `Heads up: only ${money(c.budget - c.spent)} left for ${c.name}.`}
+              ? `${c.name} is all used up for this month.`
+              : `Only ${money(c.budget - c.spent)} left for ${c.name}.`)).join('\n')}
         </Banner>
-      ))}
+      ) : null}
 
-      <H2 right={<Btn kind="ghost" title="Edit budgets" onPress={() => setEditing(true)} />}>Categories</H2>
+      <H2 right={<LinkBtn title="Edit budgets" onPress={() => setEditing(true)} />}>Categories</H2>
       {st?.categories.map((c) => (
-        <Pressable key={c.id} onPress={() => openActivity(c.id)} accessibilityRole="button" accessibilityHint="Shows its purchases" style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
+        <Pressable key={c.id} onPress={() => openActivity(c.id)} accessibilityRole="button" accessibilityLabel={`${c.name}: ${money(c.spent, 0)} spent of ${money(c.budget, 0)}`} accessibilityHint="Shows its purchases" style={{ paddingVertical: 14 }}>
           <View style={[s.row, { marginBottom: 8 }]}>
-            <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>{c.name}</Text>
-            <Text style={{ color: c.spent > c.budget ? t.over : t.soft, fontSize: 16, ...(c.spent > c.budget ? NUM : NUM_SOFT) }}>
-              {money(c.spent, 0)} / {money(c.budget, 0)}  ›
+            <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16 }}>{c.name}</Text>
+            <Text style={{ color: c.spent > c.budget ? t.over : t.soft, fontSize: 15, ...(c.spent > c.budget ? NUM : NUM_SOFT) }}>
+              {c.spent > c.budget ? `${money(c.spent - c.budget, 0)} over` : `${money(c.budget - c.spent, 0)} left`}
             </Text>
           </View>
           <Bar value={c.spent} max={c.budget} over={c.spent > c.budget} />
@@ -106,7 +106,7 @@ export default function BudgetScreen() {
       ))}
       {st && st.uncategorized > 0 ? (
         <Pressable onPress={() => openActivity(UNCATEGORIZED)} accessibilityRole="button" style={{ paddingVertical: 12 }}>
-          <View style={s.row}><Text style={{ color: t.ink, fontWeight: '700' }}>Uncategorized</Text><Text style={{ color: t.soft, fontSize: 16, ...NUM_SOFT }}>{money(st.uncategorized, 0)}  ›</Text></View>
+          <View style={s.row}><Text style={{ color: t.ink, fontWeight: '700' }}>Uncategorized</Text><Text style={{ color: t.soft, fontSize: 14, ...NUM_SOFT }}>{money(st.uncategorized, 0)}</Text></View>
           <P soft>Tap to pick a category for these.</P>
         </Pressable>
       ) : null}
