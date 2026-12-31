@@ -121,6 +121,8 @@ export default function ActivityScreen() {
             {`${q.trim() ? 'No matches' : 'Nothing'}${chosen ? ` in ${chosen}` : ''}${scope === 'month' ? ` for ${monthName(month)}. Try All months.` : '.'}`}
           </P>
         ) : null}
+        {/* Lets the last row scroll clear of the + Add button. */}
+        <View style={{ height: 56 }} />
       </Screen>
 
       <View style={{ position: 'absolute', right: GUTTER, bottom: GUTTER }}>
