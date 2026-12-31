@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
-import { Banner, Bar, Btn, categoryIcon, Field, Group, H2, Header, Icon, Line, LinkBtn, Notice, Screen, Sheet, s } from '@/components/ui';
+import { Banner, Bar, Btn, categoryIcon, Field, Group, H2, Header, Icon, Line, LinkBtn, Notice, OutOf, Screen, Sheet, s } from '@/components/ui';
 import { AskName, Greeting } from '@/components/Greeting';
 import { useBudget } from '@/lib/store';
 import { NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
@@ -60,7 +60,7 @@ export default function BudgetScreen() {
       {focused && !editing ? <AskName /> : null}
       {st ? (
         <Group>
-          <Line label="Spent" value={`${money(st.spending, 0)} out of ${money(st.budget, 0)}`} />
+          <Line label="Spent" value={<OutOf spent={st.spending} total={st.budget} />} />
           <Line label="Income" value={money(st.income, 0)} />
           {cur && st.budget ? <Line label="Left per day" value={money(Math.max(0, left) / (dim - day + 1), 0)} /> : null}
         </Group>
@@ -77,12 +77,12 @@ export default function BudgetScreen() {
               <View style={{ flex: 1, gap: 9 }}>
                 <View style={s.row}>
                   <Text numberOfLines={1} style={{ flex: 1, color: t.ink, fontWeight: '600', fontSize: 16 }}>{c.name}</Text>
-                  <Text style={{ color: c.spent > c.budget ? t.over : t.soft, fontSize: 15, ...(c.spent > c.budget ? NUM : NUM_SOFT) }}>
-                    {c.spent > c.budget ? `${money(c.spent - c.budget, 0)} over` : `${money(c.budget - c.spent, 0)} left`}
-                  </Text>
+                  <Text style={{ color: t.ink, fontSize: 15, ...NUM }}><OutOf spent={c.spent} total={c.budget} /></Text>
                 </View>
                 <Bar value={c.spent} max={c.budget} over={c.spent > c.budget} />
-                <Text style={{ color: t.soft, fontSize: 14, ...NUM_SOFT }}>{money(c.spent, 0)} out of {money(c.budget, 0)}</Text>
+                <Text style={{ color: c.spent > c.budget ? t.over : t.soft, fontSize: 14, ...(c.spent > c.budget ? NUM : NUM_SOFT) }}>
+                  {c.spent > c.budget ? `${money(c.spent - c.budget, 0)} over` : `${money(c.budget - c.spent, 0)} left`}
+                </Text>
               </View>
             </Pressable>
           ))}
