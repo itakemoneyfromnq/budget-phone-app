@@ -8,7 +8,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BRAND, GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { useBudget } from '@/lib/store';
-import { monthName, monthShort, shiftMonth } from '@/lib/format';
+import { money, monthName, monthShort, shiftMonth } from '@/lib/format';
 
 type IconName = SymbolViewProps['name'];
 const ICONS = {
@@ -81,8 +81,14 @@ export function Group({ children, style }: { children: ReactNode; style?: ViewSt
   );
 }
 
+/** "$245 / $300", with the total faded. Goes inside a Text. */
+export function OutOf({ spent, total }: { spent: number; total: number }) {
+  const t = useTheme();
+  return <>{money(spent, 0)}<Text style={{ color: t.soft, ...NUM_SOFT }}> / {money(total, 0)}</Text></>;
+}
+
 /** A label with its amount on the right. */
-export function Line({ label, value }: { label: string; value: string }) {
+export function Line({ label, value }: { label: string; value: ReactNode }) {
   const t = useTheme();
   return (
     <View style={[s.row, { minHeight: 46 }]}>
