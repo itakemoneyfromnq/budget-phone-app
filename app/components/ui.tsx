@@ -51,11 +51,11 @@ export function Bar({ value, max, over, height = 10, color }: { value: number; m
 }
 
 export function Btn({ title, onPress, kind = 'green', disabled, style }: {
-  title: string; onPress: () => void; kind?: 'green' | 'ghost' | 'dark' | 'danger'; disabled?: boolean; style?: ViewStyle;
+  title: string; onPress: () => void; kind?: 'green' | 'ghost' | 'danger'; disabled?: boolean; style?: ViewStyle;
 }) {
   const t = useTheme();
-  const bg = { green: t.green, ghost: t.card, dark: t.ink, danger: t.card }[kind];
-  const fg = { green: '#fff', ghost: t.ink, dark: t.bg, danger: t.over }[kind];
+  const bg = { green: t.brand, ghost: t.card, danger: t.card }[kind];
+  const fg = { green: t.onBrand, ghost: t.ink, danger: t.over }[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -123,8 +123,8 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
     <View style={[s.seg, { backgroundColor: t.card, borderColor: t.line }]}>
       {options.map(([v, label]) => (
         <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
-          style={[s.segBtn, v === value && { backgroundColor: t.ink }]}>
-          <Text style={{ fontWeight: '700', color: v === value ? t.bg : t.ink }}>{label}</Text>
+          style={[s.segBtn, v === value && { backgroundColor: t.brand }]}>
+          <Text style={{ fontWeight: '700', color: v === value ? t.onBrand : t.ink }}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -138,8 +138,8 @@ export function Chips<T extends string>({ value, options, onChange, scroll, colu
     <View style={{ flexDirection: 'row', flexWrap: scroll ? 'nowrap' : 'wrap', justifyContent: 'space-between', gap: 8 }}>
       {options.map(([v, label]) => (
         <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
-          style={[s.chip, !scroll && { width: columns === 1 ? '100%' : '48.5%' }, { borderColor: v === value ? t.ink : t.line, backgroundColor: v === value ? t.ink : t.bg }]}>
-          <Text style={{ color: v === value ? t.bg : t.ink, fontWeight: '600' }}>{label}</Text>
+          style={[s.chip, !scroll && { width: columns === 1 ? '100%' : '48.5%' }, { borderColor: v === value ? t.brand : t.line, backgroundColor: v === value ? t.brand : t.bg }]}>
+          <Text style={{ color: v === value ? t.onBrand : t.ink, fontWeight: '600' }}>{label}</Text>
         </Pressable>
       ))}
     </View>

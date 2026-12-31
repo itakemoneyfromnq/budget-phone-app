@@ -1,13 +1,17 @@
 import { useColorScheme } from '@/components/useColorScheme';
 
+/** The logo's two greens. The band at the top of each screen is always the dark one. */
+export const BRAND = { dark: '#0b3b2a', bright: '#3dcc7d', strip: '#14503a' };
+
 const light = {
   bg: '#ffffff',
   ink: '#0a0a0a',
   soft: '#5a5f5c',
   card: '#f4f7f5',
   line: '#e3e7e5',
-  green: '#2db870',
-  header: '#3dcc7d',
+  green: '#17804a', // progress, money coming in, the selected tab
+  brand: BRAND.dark, // buttons and selected choices
+  onBrand: '#ffffff',
   pink: '#ffd6e0',
   pinkInk: '#0a0a0a',
   over: '#d6204b',
@@ -19,8 +23,9 @@ const dark: typeof light = {
   soft: '#9fb5a9',
   card: '#0a2018',
   line: '#16342a',
-  green: '#4ddc8f',
-  header: '#1f9e5c',
+  green: BRAND.bright,
+  brand: BRAND.bright,
+  onBrand: '#04140d',
   pink: '#3d1d27',
   pinkInk: '#ffd6e0',
   over: '#ff7a98',
@@ -34,4 +39,4 @@ export const RADIUS = 4;
 /** Space between the edge of the screen and everything on it. */
 export const GUTTER = 18;
 
-export const PALETTE = ['#3dcc7d', '#ff6f91', '#2b59c3', '#f5a524', '#7a4cc2', '#16a3b8', '#e2552c', '#6b8f23', '#c2185b', '#5d6b75'];
+export const PALETTE = ['#17804a', '#ff6f91', '#2b59c3', '#f5a524', '#7a4cc2', '#16a3b8', '#e2552c', '#6b8f23', '#c2185b', '#5d6b75'];

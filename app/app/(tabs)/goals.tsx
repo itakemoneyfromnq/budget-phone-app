@@ -19,7 +19,7 @@ export default function GoalsScreen() {
   return (
     <Screen header={<Header title="Savings goals" months={false}><Text style={{ color: '#fff', opacity: 0.9, marginTop: 8, fontSize: 15 }}>Pick something to save for and we'll tell you how much to put aside each month.</Text></Header>}>
       <View style={{ marginTop: 18 }}>
-        <Btn kind="dark" title="+ New goal" onPress={() => setEdit('new')} />
+        <Btn title="+ New goal" onPress={() => setEdit('new')} />
       </View>
       {!state?.goals.length ? (
         <Card style={{ marginTop: 14 }}>

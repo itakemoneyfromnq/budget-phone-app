@@ -1,13 +1,12 @@
 import { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GUTTER, RADIUS, useTheme } from '@/lib/theme';
+import { BRAND, GUTTER, RADIUS } from '@/lib/theme';
 import { useBudget } from '@/lib/store';
 import { monthName, shiftMonth } from '@/lib/format';
 
 // The green band at the top of each tab, with month arrows where the tab depends on the month.
 export function Header({ title, children, months = true }: { title?: string; children?: ReactNode; months?: boolean }) {
-  const t = useTheme();
   const insets = useSafeAreaInsets();
   const { month, setMonth } = useBudget();
   const arrow = (label: string, k: number, glyph: string) => (
@@ -17,7 +16,7 @@ export function Header({ title, children, months = true }: { title?: string; chi
     </Pressable>
   );
   return (
-    <View style={{ backgroundColor: t.header, paddingTop: insets.top + 12, paddingBottom: 24, paddingHorizontal: GUTTER }}>
+    <View style={{ backgroundColor: BRAND.dark, paddingTop: insets.top + 12, paddingBottom: 24, paddingHorizontal: GUTTER }}>
       {months ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {arrow('Previous month', -1, '‹')}

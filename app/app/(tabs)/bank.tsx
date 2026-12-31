@@ -117,7 +117,7 @@ export default function BankScreen() {
             <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Over-budget alerts</Text>
             <P soft>A notification only when a card purchase puts a category over its budget.</P>
           </View>
-          <Switch value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} accessibilityLabel="Over-budget alerts" />
+          <Switch value={!!st?.settings.alertsOn} onValueChange={(v) => { run('PUT', '/api/settings', { alertsOn: v }); }} trackColor={{ true: t.green }} accessibilityLabel="Over-budget alerts" />
         </View>
         <View style={{ gap: 8, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: t.line }}>
           <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>Early heads-up</Text>
@@ -126,7 +126,7 @@ export default function BankScreen() {
             onChange={(v) => run('PUT', '/api/settings', { headsUp: Number(v) })} />
         </View>
       </Card>
-      <Btn kind="dark" title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} style={{ marginTop: 16 }} />
+      <Btn title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} style={{ marginTop: 16 }} />
       {pushNote ? <Banner tone={pushNote.tone}>{pushNote.text}</Banner> : null}
       <P soft style={{ marginTop: 8 }}>
         Phones don't let any app stop a card payment before it goes through, so alerts arrive when your bank reports the purchase: usually within minutes, sometimes a few hours.
