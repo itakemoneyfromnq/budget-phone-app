@@ -22,7 +22,7 @@ server/   The server that talks to banks through Plaid and sends notifications (
   - *Early heads-up (optional):* sent when a category passes 75% or 90%, so people are warned before they go over.
   - Never sent for the months of history imported when a bank is first connected, for transfers, or for rent and bill payments.
 - **Warning before saving** a purchase typed in by hand, if it would go over budget.
-- **Greeting.** The Budget page opens with Good morning, Good afternoon or Good evening (by the phone's clock) and the person's first name. Pinch asks for a first and last name once after sign-in; "Not now" is fine, and Settings can add or change it later.
+- **Greeting.** The Budget page opens with Good morning, Good afternoon or Good evening (by the phone's clock) and the person's first and last name. Pinch asks for a first and last name once after sign-in; "Not now" is fine, and Settings can add or change it later.
 - **Email sign-in** with a 6-digit code (no passwords). A budget set up before signing in is kept, the same email on a second phone shows the same budget, and people can sign out or delete their account.
 - **Savings goals** with how much to save each month to hit the date.
 - **Statistics:** where the money went, six months of income against spending, a savings-rate scale, and month-by-month figures.

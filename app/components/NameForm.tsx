@@ -24,7 +24,7 @@ export function NameForm({ initial, cancelTitle, onCancel, onSaved, kit = ui }: 
 
   return (
     <>
-      <ui.P soft>Pinch uses your first name to say hello.</ui.P>
+      <ui.P soft>Pinch uses your name to say hello.</ui.P>
       <Field label="First name" value={first} onChangeText={setFirst} maxLength={40} autoCapitalize="words" autoCorrect={false}
         autoComplete="given-name" textContentType="givenName" autoFocus />
       <Field label="Last name" value={last} onChangeText={setLast} maxLength={40} autoCapitalize="words" autoCorrect={false}

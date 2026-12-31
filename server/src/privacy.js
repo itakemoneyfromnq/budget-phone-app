@@ -42,7 +42,7 @@ export function privacyPage() {
 <h2>What we collect</h2>
 <ul>
   <li><strong>Your email address</strong>, if you choose to sign in. It is used to send you sign-in codes and to keep your data with your account across phones.</li>
-  <li><strong>Your first and last name</strong>, if you choose to add them. Your first name is used to greet you in the app. You can change your name in Settings.</li>
+  <li><strong>Your first and last name</strong>, if you choose to add them. They are used to greet you in the app. You can change your name in Settings.</li>
   <li><strong>Bank information</strong>, if you choose to connect a bank: the names and balances of your accounts, and your transactions (date, amount, description and category). This comes through <a href="https://plaid.com/legal/#end-user-privacy-policy">Plaid</a>, a service that connects apps to banks. We never see or store your bank username or password.</li>
   <li><strong>What you enter in the app</strong>: budgets, savings goals, categories and any purchases you add by hand.</li>
   <li><strong>A notification token</strong>, if you turn on phone notifications, so we can send alerts to your phone.</li>
@@ -54,7 +54,7 @@ export function privacyPage() {
   <li>To show your spending, budgets, goals and statistics.</li>
   <li>To remember which category you pick for a store, so your next purchase there is sorted the same way. This happens on our own server and is only used for your account.</li>
   <li>To alert you when a card purchase takes you close to or over a budget. Phone notifications only name the budget; amounts and stores are shown only inside the app.</li>
-  <li>To greet you by your first name.</li>
+  <li>To greet you by name.</li>
   <li>To send sign-in codes to your email.</li>
 </ul>
 
