@@ -56,6 +56,8 @@ export function Header({ top, title, months = true }: { top?: ReactNode; title?:
   );
   return (
     <View style={{ backgroundColor: BRAND.bright, paddingTop: insets.top + 16, paddingBottom: OVERLAP + 20, minHeight: insets.top + OVERLAP + 80, paddingHorizontal: GUTTER, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      {/* Green, not the page's colour, above the header when the page is pulled down to refresh. */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: -1000, height: 1000, backgroundColor: BRAND.bright }} />
       <View style={{ flex: 1 }}>{top ?? <Text accessibilityRole="header" style={{ color: '#000', fontSize: 20, fontWeight: '700' }}>{title}</Text>}</View>
       {months ? <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -10 }}>
         {arrow('Previous month', -1, 'back')}
@@ -109,18 +111,23 @@ export function Notice({ icon, title, detail, alarm, onPress }: { icon: keyof ty
 export function Screen({ children, header, flat }: { children: ReactNode; header?: ReactNode; flat?: boolean }) {
   const t = useTheme();
   const { loading, refresh, error, state } = useBudget();
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={loading && !!state} onRefresh={refresh} />}>
-      {header}
-      <View style={{ paddingHorizontal: GUTTER, marginTop: flat ? 0 : -OVERLAP }}>
-        {error ? <View style={{ marginTop: flat ? 0 : -14, marginBottom: 12 }}><Banner tone="over">{error}</Banner></View> : null}
-        {!state && !error ? <ActivityIndicator style={{ marginTop: 40 + OVERLAP }} /> : null}
-        {state ? children : null}
-      </View>
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: t.bg }}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        refreshControl={<RefreshControl refreshing={loading && !!state} onRefresh={refresh} tintColor={BRAND.dark} />}>
+        {header}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: flat ? 0 : -OVERLAP }}>
+          {error ? <View style={{ marginTop: flat ? 0 : -14, marginBottom: 12 }}><Banner tone="over">{error}</Banner></View> : null}
+          {!state && !error ? <ActivityIndicator style={{ marginTop: 40 + OVERLAP }} /> : null}
+          {state ? children : null}
+        </View>
+      </ScrollView>
+      {/* The header scrolls away with the page; this strip stays so the clock and battery can always be read. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: BRAND.bright }} />
+    </View>
   );
 }
 
