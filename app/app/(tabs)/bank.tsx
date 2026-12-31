@@ -49,13 +49,6 @@ export default function BankScreen() {
       setNote({ tone: 'over', text: e.message });
     } finally { setBusy(false); }
   };
-  const sync = async () => {
-    setBusy(true);
-    const e = await run('POST', '/api/plaid/sync');
-    if (e) await refresh(); // other banks may have updated, or one may now need a new sign-in
-    setNote(e ? { tone: 'over', text: e } : { tone: 'green', text: 'Up to date.' });
-    setBusy(false);
-  };
   const enablePush = async () => {
     setPushBusy(true); setPushNote(null);
     try {
@@ -109,10 +102,8 @@ export default function BankScreen() {
           <Btn kind="danger" title="Disconnect" onPress={async () => { const e = await run('DELETE', `/api/plaid/items/${b.id}`); if (e) setNote({ tone: 'over', text: e }); }} />
         </View>
       )) : <P soft>No bank connected yet.</P>}
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-        <Btn title={st?.banks.length ? 'Add another bank' : 'Connect your bank'} onPress={connect} disabled={busy || (Platform.OS === 'web' && !mock)} style={{ flex: 1 }} />
-        {st?.banks.length ? <Btn kind="ghost" title="Refresh" onPress={sync} disabled={busy} /> : null}
-      </View>
+      <Btn title={st?.banks.length ? 'Add another bank' : 'Connect your bank'} onPress={connect} disabled={busy || (Platform.OS === 'web' && !mock)} style={{ marginTop: 6 }} />
+      {st?.banks.length ? <P soft style={{ marginTop: 8 }}>To check for new purchases, pull down on any page.</P> : null}
       <P soft style={{ marginTop: 8 }}>We use Plaid to connect securely. We can see balances and transactions, never your bank password, and we can't move money.</P>
 
       <H2>Phone alerts</H2>
