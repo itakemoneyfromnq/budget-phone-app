@@ -23,7 +23,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <BudgetProvider>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <SignInLostRedirect />
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

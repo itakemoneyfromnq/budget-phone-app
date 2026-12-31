@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { Header } from '@/components/Header';
-import { Banner, Bar, Btn, Field, H2, LinkBtn, P, Screen, Sheet, s } from '@/components/ui';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Banner, Bar, Btn, Field, H2, Header, LinkBtn, Screen, Sheet, s } from '@/components/budgetUi';
+import { P } from '@/components/ui';
 import { useBudget } from '@/lib/store';
-import { BRAND, GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
+import { BRAND, GUTTER, NUM, NUM_SOFT, RADIUS, useBudgetTheme as useTheme } from '@/lib/budgetTheme';
 import { daysIn, money, monthName, parseAmount, UNCATEGORIZED } from '@/lib/format';
 
 // `at` makes every tap count as new, so tapping the same category again still opens it.
@@ -14,6 +15,7 @@ export default function BudgetScreen() {
   const t = useTheme();
   const { state, month, run } = useBudget();
   const [editing, setEditing] = useState(false);
+  const focused = useIsFocused();
 
   const st = state;
   const left = st ? st.budget - st.spending : 0;
@@ -62,6 +64,7 @@ export default function BudgetScreen() {
 
   return (
     <Screen header={header}>
+      {focused ? <StatusBar style="dark" /> : null}
       {needsLogin ? (
         <Pressable onPress={() => router.navigate('/bank')} accessibilityRole="button"
           style={[s.card, { marginTop: 18, backgroundColor: t.card, borderColor: t.over }]}>
