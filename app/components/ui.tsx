@@ -1,5 +1,5 @@
 // Pinch's look: neutral greys, one green, and simple line icons.
-import { Children, ReactNode, useState } from 'react';
+import { Children, ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { SymbolView, SymbolViewProps } from 'expo-symbols';
 import {
   ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView,
@@ -8,6 +8,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BRAND, GUTTER, NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { useBudget } from '@/lib/store';
+import { ScrollToContext, useGuide } from '@/lib/guide';
 import { money, monthName, monthShort, shiftMonth } from '@/lib/format';
 
 type IconName = SymbolViewProps['name'];
@@ -128,9 +129,15 @@ export function Screen({ children, header, sticky, stickyTop = 0 }: { children: 
   const insets = useSafeAreaInsets();
   const [y] = useState(() => new Animated.Value(0));
   const stop = HEADER + stickyTop;
+  // Each step of the newcomers' guide starts from the top of the page.
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { step } = useGuide();
+  useEffect(() => { if (step) scroller.current?.scrollTo({ y: 0, animated: false }); }, [step]);
+  const scrollTo = useCallback((y: number) => scroller.current?.scrollTo({ y, animated: false }), []);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Animated.ScrollView
+        ref={scroller}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: Platform.OS !== 'web' })}
         scrollEventThrottle={16}
         style={{ flex: 1, backgroundColor: t.bg }}
@@ -155,7 +162,7 @@ export function Screen({ children, header, sticky, stickyTop = 0 }: { children: 
           {error ? <View style={{ marginTop: -14, marginBottom: 12 }}><Banner tone="over">{error}</Banner></View>
             : bankNote ? <View style={{ marginTop: -14, marginBottom: 12 }}><Banner tone="green">{bankNote}</Banner></View> : null}
           {!state && !error ? <ActivityIndicator style={{ marginTop: 40 + OVERLAP }} /> : null}
-          {state ? children : null}
+          {state ? <ScrollToContext.Provider value={scrollTo}>{children}</ScrollToContext.Provider> : null}
         </View>
       </Animated.ScrollView>
       {/* The header scrolls away with the page; this strip stays so the clock and battery can always be read. */}
@@ -278,6 +285,8 @@ export function Chips<T extends string>({ value, options, onChange, scroll }: { 
 export function Sheet({ visible, onClose, title, children, footer }: { visible: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { sheetOpened } = useGuide();
+  useEffect(() => sheetOpened(), [sheetOpened]);
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.sheetWrap}>
