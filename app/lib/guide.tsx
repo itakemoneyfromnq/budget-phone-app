@@ -24,6 +24,8 @@ const STEPS: Step[] = [
   { id: 'budgets', page: '/', title: 'Change your budget', text: 'Tap here to choose how much you want to spend on each category every month.' },
   { id: 'add', page: '/activity', title: 'Add a purchase', text: 'Tap here to type in something you bought. Pinch warns you if it would go over your budget.' },
   { id: 'goal', page: '/goals', title: 'Set a goal', text: 'Tap here to save for something. Pinch works out how much to put aside each month.' },
+  { id: 'stats', page: '/stats', title: 'See where your money goes', text: 'Stats shows what you spent the most on, and how much you keep each month.' },
+  { id: 'alerts', page: '/bank', title: 'Get phone alerts', text: 'Tap here and Pinch tells you when a card purchase puts you over your budget.' },
   { id: 'bank', page: '/', title: 'Connect your bank', text: 'Tap here when you want your purchases to show up on their own.', when: (st) => !st.banks.length, opens: '/bank' },
 ];
 

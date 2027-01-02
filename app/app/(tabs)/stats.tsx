@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { H2, Header, P, Screen } from '@/components/ui';
+import { GuideSpot } from '@/components/Guide';
 import { useBudget } from '@/lib/store';
 import { BRAND, NUM, NUM_SOFT, PALETTE, RADIUS, useTheme } from '@/lib/theme';
 import { daysIn, money, monthName, monthShort, short } from '@/lib/format';
@@ -55,10 +56,10 @@ export default function StatsScreen() {
   return (
     <Screen header={<Header title="Stats" />}>
       <View style={[tile, { paddingBottom: shares.length ? 6 : 16 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14 }}>
+        <GuideSpot id="stats" style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14 }}>
           <Text accessibilityRole="header" style={{ color: t.ink, fontSize: 20, fontWeight: '700' }}>Where it went</Text>
           <P soft>{st.spending ? `${money(st.spending, 0)} spent` : ''}</P>
-        </View>
+        </GuideSpot>
         {!shares.length ? <P soft>Nothing spent in {monthName(month)} yet.</P> : (
         <>
           <View style={{ flexDirection: 'row', height: 20, borderRadius: 10, overflow: 'hidden', backgroundColor: t.track, marginBottom: 8 }}>
