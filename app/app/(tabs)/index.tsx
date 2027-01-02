@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { Banner, Bar, Btn, categoryIcon, Field, Group, H2, Header, Icon, Line, LinkBtn, Notice, OutOf, Screen, Sheet, s } from '@/components/ui';
+import { GuideSpot } from '@/components/Guide';
 import { AskName, Greeting } from '@/components/Greeting';
 import { useBudget } from '@/lib/store';
 import { NUM, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
@@ -49,7 +50,7 @@ export default function BudgetScreen() {
   const notices = st ? [
     needsLogin ? <Notice key="login" icon="bank" alarm title={`Reconnect ${needsLogin.institution}`} onPress={openBank}
       detail={needsLogin.login === 'expired' ? 'Sign in again to get new purchases.' : 'The connection expires soon. Sign in again to keep it.'} /> : null,
-    !st.banks.length ? <Notice key="bank" icon="bank" title="Connect your bank" detail="Purchases will show up here on their own." onPress={openBank} />
+    !st.banks.length ? <GuideSpot key="bank" id="bank"><Notice icon="bank" title="Connect your bank" detail="Purchases will show up here on their own." onPress={openBank} /></GuideSpot>
       : !st.account.email ? <Notice key="email" icon="lock" title="Sign in with your email" detail="Keeps your budget if you change phones." onPress={openBank} /> : null,
     near.length ? <Notice key="near" icon="alert" alarm={!!over.length} title={over.length ? 'Over budget' : 'Running low'}
       detail={near.map((c) => `${c.name}: ${c.spent > c.budget ? `${money(c.spent - c.budget)} over` : `${money(c.budget - c.spent)} left`}`).join('\n')} /> : null,
@@ -67,7 +68,7 @@ export default function BudgetScreen() {
       ) : null}
       {notices.length ? <Group style={{ marginTop: 12 }}>{notices}</Group> : null}
 
-      <H2 right={<LinkBtn title="Edit budgets" onPress={() => setEditing(true)} />}>Categories</H2>
+      <H2 right={<GuideSpot id="budgets"><LinkBtn title="Edit budgets" onPress={() => setEditing(true)} /></GuideSpot>}>Categories</H2>
       {st && (st.categories.length || st.uncategorized > 0) ? (
         <Group>
           {st.categories.map((c) => (

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Banner, Btn, Chips, Field, Group, H2, Header, Icon, P, Screen, Seg, Sheet } from '@/components/ui';
+import { GuideSpot } from '@/components/Guide';
 import { useBudget } from '@/lib/store';
 import { GUTTER, NUM, RADIUS, useTheme } from '@/lib/theme';
 import { api, Tx, Warning } from '@/lib/api';
@@ -137,7 +138,7 @@ export default function ActivityScreen() {
       </Screen>
 
       <View style={{ position: 'absolute', right: GUTTER, bottom: 16 }}>
-        <Btn title="+ Add" onPress={() => setAdding(true)} style={{ paddingHorizontal: 22 }} />
+        <GuideSpot id="add"><Btn title="+ Add" onPress={() => setAdding(true)} style={{ paddingHorizontal: 22 }} /></GuideSpot>
       </View>
 
       {choosingMonth ? (

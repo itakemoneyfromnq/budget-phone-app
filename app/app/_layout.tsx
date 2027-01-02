@@ -4,6 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
+import { Guide } from '@/components/Guide';
+import { GuideProvider } from '@/lib/guide';
 import { BudgetProvider, useBudget } from '@/lib/store';
 import '@/lib/push';
 
@@ -23,11 +25,14 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <BudgetProvider>
-        <StatusBar style="dark" />
-        <SignInLostRedirect />
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        </Stack>
+        <GuideProvider>
+          <StatusBar style="dark" />
+          <SignInLostRedirect />
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          </Stack>
+          <Guide />
+        </GuideProvider>
       </BudgetProvider>
     </ThemeProvider>
   );

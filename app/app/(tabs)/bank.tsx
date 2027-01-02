@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Platform, Switch, Text, View } from 'react-native';
 import { AccountSection, SignInCard } from '@/components/AccountSection';
 import { Banner, Btn, Chips, Field, Group, H2, Header, P, Screen } from '@/components/ui';
+import { useGuide } from '@/lib/guide';
 import { useBudget } from '@/lib/store';
 import { BRAND, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { api, API_URL } from '@/lib/api';
@@ -12,6 +13,7 @@ import { money, parseAmount } from '@/lib/format';
 export default function BankScreen() {
   const t = useTheme();
   const { state: st, run, refresh } = useBudget();
+  const { start: startGuide } = useGuide();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
   const [pushNote, setPushNote] = useState<{ tone: 'over' | 'green'; text: string } | null>(null);
@@ -148,7 +150,8 @@ export default function BankScreen() {
         </View>
       ))}</Group> : <P soft>No alerts yet. That's a good thing.</P>}
 
-      <Btn kind="ghost" title="Privacy policy" onPress={() => Linking.openURL(`${API_URL}/privacy`)} style={{ marginTop: 24 }} />
+      <Btn kind="ghost" title="Show me around Pinch" onPress={startGuide} style={{ marginTop: 24 }} />
+      <Btn kind="ghost" title="Privacy policy" onPress={() => Linking.openURL(`${API_URL}/privacy`)} style={{ marginTop: 10 }} />
     </Screen>
   );
 }

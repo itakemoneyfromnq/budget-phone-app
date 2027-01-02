@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Banner, Bar, Btn, Field, Header, P, Screen, Seg, Sheet, s } from '@/components/ui';
+import { GuideSpot } from '@/components/Guide';
 import { useBudget } from '@/lib/store';
 import { NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
 import { Goal } from '@/lib/api';
@@ -45,7 +46,7 @@ export default function GoalsScreen() {
           </View>
         );
       })}
-      {state ? <Btn title="+ New goal" onPress={() => setEdit('new')} style={{ marginTop: state.goals.length ? 4 : 12 }} /> : null}
+      {state ? <GuideSpot id="goal" style={{ marginTop: state.goals.length ? 4 : 12 }}><Btn title="+ New goal" onPress={() => setEdit('new')} /></GuideSpot> : null}
       {edit ? <GoalSheet goal={edit === 'new' ? null : edit} onClose={() => setEdit(null)} run={run} /> : null}
       {moving ? <MoneySheet goal={moving} onClose={() => setMoving(null)} run={run} /> : null}
     </Screen>

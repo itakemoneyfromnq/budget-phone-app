@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { GuideSpot } from '@/components/Guide';
 import { Banner, Btn, Field, P, Sheet } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 import { NameForm } from '@/components/NameForm';
@@ -15,7 +16,7 @@ export function SignInCard({ onPress, onButtonTop }: { onPress: () => void; onBu
       <Text style={{ color: t.ink, fontWeight: '600', fontSize: 16, marginBottom: 10 }}>Keep your budget safe</Text>
       <P soft>Sign in with your email so you don't lose anything if you change phones. What you've set up so far stays.</P>
       <View style={{ paddingVertical: 10 }} onLayout={(e) => onButtonTop(e.nativeEvent.layout.y)}>
-        <Btn title="Sign in with email" onPress={onPress} />
+        <GuideSpot id="sign-in"><Btn title="Sign in with email" onPress={onPress} /></GuideSpot>
       </View>
     </View>
   );
