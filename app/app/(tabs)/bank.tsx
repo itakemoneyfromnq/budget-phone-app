@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Platform, Switch, Text, View } from 'react-native';
 import { AccountSection, SignInCard } from '@/components/AccountSection';
 import { Banner, Btn, Chips, Field, Group, H2, Header, P, Screen } from '@/components/ui';
+import { GuideSpot } from '@/components/Guide';
 import { useGuide } from '@/lib/guide';
 import { useBudget } from '@/lib/store';
 import { BRAND, NUM_SOFT, RADIUS, useTheme } from '@/lib/theme';
@@ -124,7 +125,7 @@ export default function BankScreen() {
           onChange={(v) => run('PUT', '/api/settings', { headsUp: Number(v) })} />
       </View>
       </Group>
-      <Btn title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} style={{ marginTop: 12 }} />
+      <GuideSpot id="alerts" style={{ marginTop: 12 }}><Btn title={pushBusy ? 'Turning on…' : 'Turn on phone notifications'} onPress={enablePush} disabled={pushBusy} /></GuideSpot>
       {pushNote ? <Banner tone={pushNote.tone}>{pushNote.text}</Banner> : null}
       <P soft style={{ marginTop: 8 }}>
         Phones don't let any app stop a card payment before it goes through, so alerts arrive when your bank reports the purchase: usually within minutes, sometimes a few hours.
